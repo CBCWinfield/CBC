@@ -176,6 +176,49 @@ function publisherOf(raw) {
   return hit ? hit[1] : null;
 }
 
+// A Google web search for the ISBN, read by Gemini (Google's AI, which can search Google itself; free key from
+// aistudio.google.com in GEMINI_API_KEY). Servers can't search Google directly (it blocks them, tested 1 Dec 2026),
+// and many gift and ministry editions are in stores' listings but in no book database. The answer is kept only if
+// Gemini actually searched, and says the ISBN matched; it is shown as "from a web search, check it".
+async function fromWeb(isbn13, post = postJson) {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) return null;
+  const isbn10 = to10(isbn13) || '';
+  const ask = `Search Google for the book with ISBN ${isbn13}${isbn10 ? ` (ISBN-10 ${isbn10})` : ''}. ` +
+    'Find the exact book that this ISBN belongs to, from a store, publisher or library listing that shows this ISBN. ' +
+    'Answer with only one line of JSON and nothing else: {"found":true,"isbn_seen":"the ISBN as printed in the listing","title":"","subtitle":"","authors":[""],"publisher":"","year":0,"pages":0,"series":"","description":"one or two sentences from the listing"}. ' +
+    'If no listing shows this exact ISBN, answer {"found":false}. Never guess.';
+  const models = ['gemini-flash-latest', 'gemini-2.5-flash'];
+  for (const m of models) {
+    let r;
+    try {
+      r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
+        { contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } });
+    } catch { continue; }
+    if (!r || r.error) continue;
+    const c = r.candidates && r.candidates[0];
+    const searched = c && c.groundingMetadata && ((c.groundingMetadata.groundingChunks || []).length || (c.groundingMetadata.webSearchQueries || []).length);
+    const text = c && c.content && (c.content.parts || []).map((p) => p.text || '').join('');
+    const m2 = text && text.match(/\{[\s\S]*\}/);
+    if (!m2) return null;
+    let j;
+    try { j = JSON.parse(m2[0]); } catch { return null; }
+    if (!j.found || !searched || !j.title) return null;
+    const seen = clean(j.isbn_seen || '');
+    if (seen && seen !== isbn13 && seen !== isbn10) return null;
+    return {
+      title: String(j.title).trim(), subtitle: String(j.subtitle || '').trim(), authors: (Array.isArray(j.authors) ? j.authors : [j.authors]).map((x) => String(x || '').trim()).filter(Boolean),
+      publisher: String(j.publisher || '').trim(), year: Number(j.year) > 1400 ? Number(j.year) : null, pages: Number(j.pages) > 0 ? Number(j.pages) : null,
+      series: String(j.series || '').trim(), description: String(j.description || '').trim(),
+    };
+  }
+  return null;
+}
+async function postJson(url, body) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
+  return res.json();
+}
+
 // Google Books: usually the cleanest title, writers and publisher, and the publisher's description with its italics.
 async function fromGoogle(isbn, get, given) {
   // isbn is the 13-digit form; Google matches either, and the right volume is picked by its identifiers below.
@@ -326,6 +369,19 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
     ol.subjects = [...new Set([...(ol.subjects || []), ...(loc.subjects || [])])];
   }
   if (!ol && !gb) {
+    // Last: a Google search through Gemini (free key, GEMINI_API_KEY), for books no database lists but stores do.
+    const web = await safe(fromWeb(isbn));
+    if (web && web.title) {
+      const d = web.description || '';
+      return {
+        isbn, title: web.title, subtitle: web.subtitle || '', series: web.series || '',
+        short_description: ((d.match(/^[\s\S]{20,160}?[.!?](?=\s|$)/) || [])[0] || '').trim(),
+        detail_illustrator: '', detail_reading_level: '', author: tidyAuthors(web.authors || []).join(', '),
+        publisher: web.publisher || publisherOf(isbn) || '', published_year: web.year || null, pages: web.pages || null,
+        description: d, category: '', subjects: [], audiences: [], audience: '', tags: '', cover_url: '',
+        web: true, sources: 'a Google web search (check it against the book in hand)',
+      };
+    }
     const publisher = publisherOf(isbn);
     return {
       error: `No book database has this ISBN yet${publisher ? ` (the number belongs to ${publisher}, so that's filled in)` : ''}. Check the number and try again, search the web for it, or ask the site admin; the title can also be typed from the cover.`,
@@ -442,5 +498,5 @@ function isbnProblem(raw) {
   return 'That ISBN doesn’t check out, so a digit is probably mistyped. Check it against the back cover.';
 }
 
-module.exports = { publisherOf,
+module.exports = { publisherOf, fromWeb,
   fromLoc, lookup, normalize, forms, isbnProblem, to13, to10, fetchCover, searchCover, validIsbn, htmlToText, splitSeries, tidyAuthors, tidyTitle };
