@@ -85,7 +85,7 @@ app.use(async (req, res, next) => {
 // The church website (cbcwinfield.org) is served from /site; on the church's own domain
 // its pages answer at the root, e.g. cbcwinfield.org/about -> /site/about.
 const SITE_HOSTS = (process.env.SITE_HOSTS || 'cbcwinfield.org,www.cbcwinfield.org').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
-const SHARED = /^\/(css\/|js\/|img\/|fonts\/|sermons\/(embed|latest)|sermons\.json|announcements\/|site(\/|$)|privacy$|terms$|healthz(\/site-check|\/isbn)?$|sw\.js$|manifest|favicon|robots\.txt$)/;
+const SHARED = /^\/(css\/|js\/|img\/|fonts\/|sermons\/(embed|latest)|sermons\.json|announcements\/|site(\/|$)|privacy$|terms$|healthz(\/site-check|\/isbn)?$|count(\/pin)?$|sw\.js$|manifest|favicon|robots\.txt$)/;
 app.beforeMatch = (req) => {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   if (SITE_HOSTS.includes(host) && !SHARED.test(req.path)) req.path = `/site${req.path === '/' ? '' : req.path}`;

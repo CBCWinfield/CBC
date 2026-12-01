@@ -768,6 +768,18 @@ const MIGRATIONS = [
       }
     },
   },
+  {
+    // Head count for each Sunday and Wednesday service (src/checkin/headcount.js). "little" is infants and toddlers.
+    version: 24,
+    sql: `CREATE TABLE IF NOT EXISTS head_counts (
+        count_date date NOT NULL,
+        service text NOT NULL CHECK (service IN ('sunday', 'wednesday')),
+        adults int, kids int, teens int, little int,
+        entered_by text,
+        updated_at timestamptz NOT NULL DEFAULT now(),
+        PRIMARY KEY (count_date, service)
+      );`,
+  },
 ];
 
 async function migrate() {

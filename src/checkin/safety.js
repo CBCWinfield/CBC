@@ -225,7 +225,7 @@ function incidentView({ csrf, user, r }) {
 function dashboard({ csrf, team, st, incidents, broadcasts, openReports, prayers }) {
   return html`
   <div class="ci-section-head"><div><h1>Admin</h1><p class="muted">Training, policies, incidents and messages at a glance.</p></div>
-    <div class="ci-family-tools"><a class="btn btn-small" href="/checkin/broadcast">Message a group</a><a class="btn btn-quiet btn-small" href="/checkin/staff">Team</a><a class="btn btn-quiet btn-small" href="/checkin/policies">Policies</a></div></div>
+    <div class="ci-family-tools"><a class="btn btn-small" href="/checkin/count">Head count</a><a class="btn btn-small" href="/checkin/broadcast">Message a group</a><a class="btn btn-quiet btn-small" href="/checkin/staff">Team</a><a class="btn btn-quiet btn-small" href="/checkin/policies">Policies</a></div></div>
   <div class="ci-stats">
     <div class="ci-stat"><strong>${team.filter((u) => u.complete).length}/${team.length}</strong><small>team members fully trained</small></div>
     <div class="ci-stat"><strong>${incidents.filter((i) => i.status === 'open').length}</strong><small>open incident reports</small></div>

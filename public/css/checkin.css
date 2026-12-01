@@ -850,3 +850,14 @@ a.ci-name-link:hover { text-decoration: underline; }
 .match-pick input { margin-top: 4px; }
 .match-new { margin-top: 10px; }
 form[hidden], .ci-form[hidden] { display: none !important; }
+/* head count (headcount.js) */
+.hc-page { max-width: 520px; margin: 0 auto; padding: 8px 0 32px; }
+.hc-tabs { display: flex; gap: 8px; margin: 0 0 14px; }
+.hc-tab { flex: 1; text-align: center; padding: 12px; border: 1px solid var(--line); border-radius: 12px; font-weight: 700; text-decoration: none; color: inherit; background: var(--surface); }
+.hc-tab[aria-current='page'] { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+.hc-form .hc-line input { font-size: 1.5rem; padding: 10px 12px; max-width: 200px; }
+.hc-total { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 6px 0 16px; padding: 14px 16px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.hc-total strong { font-family: var(--serif); font-size: 2.2rem; color: var(--green-deep); }
+.hc-saved { margin: 0 0 14px; padding: 12px 14px; border-radius: 12px; background: #e9f6ec; border: 1px solid #9fd1ad; }
+.hc-recent { margin-top: 28px; }
+.hc-pin { max-width: 320px; }
