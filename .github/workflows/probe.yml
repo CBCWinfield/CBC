@@ -5,8 +5,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          mkdir out
-          for p in 1729089049653-24312fdca908 1653669487177-d7c8e245f0f2 1651514645933-c26e0eb4ace3 1651514645899-de1cadd1ec31 1651514644627-8a06b0559587 1651514646753-69a9c66b5f79 1651514646331-d7061735c784 1629141647559-70bc6c13c7fe 1629141646132-c9953f8b2b9d 1629141650344-db693cfd6d48; do
-            curl -sL -o out/$p.jpg "https://images.unsplash.com/photo-$p?fm=jpg&q=78&w=1000&fit=max"
-            echo "IMG $p.jpg $(base64 -w0 out/$p.jpg)"
-          done
+          I=9781404116719
+          echo "LIVE $(curl -s "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I" | head -c 600)"
+          echo "OL $(curl -s "https://openlibrary.org/isbn/$I.json" | head -c 300)"
+          echo "OLS $(curl -s "https://openlibrary.org/search.json?isbn=$I" | head -c 300)"
+          echo "GB $(curl -s "https://www.googleapis.com/books/v1/volumes?q=isbn:$I" | head -c 400)"
+          echo "LOC $(curl -s "https://lx2.loc.gov:210/LCDB?operation=searchRetrieve&version=1.1&query=bath.isbn=$I&maximumRecords=1&recordSchema=mods" | head -c 300)"
+          echo "WC $(curl -sL -A 'Mozilla/5.0' "https://search.worldcat.org/search?q=bn:$I" | grep -o '<title>[^<]*' | head -2)"
+          echo "AMZ $(curl -sL -A 'Mozilla/5.0 (Macintosh)' "https://www.amazon.com/s?k=$I" | grep -o 'a-size-medium a-color-base a-text-normal">[^<]*' | head -3)"
+          echo "BF $(curl -sL -A 'Mozilla/5.0' "https://www.bookfinder.com/search/?isbn=$I" | grep -o '<title>[^<]*' | head -1)"
+          echo "ISBNDB $(curl -sL -A 'Mozilla/5.0' "https://isbndb.com/book/$I" | grep -o '<title>[^<]*' | head -1)"
+          echo "CBD $(curl -sL -A 'Mozilla/5.0' "https://www.christianbook.com/apps/search?Ntt=$I" | grep -o '<title>[^<]*' | head -1)"
