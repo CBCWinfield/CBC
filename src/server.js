@@ -36,16 +36,17 @@ app.use(async (req, res, next) => {
     app.isbnProbes = app.isbnProbes || new Map();
     for (const [k, v] of app.isbnProbes) if (now - v.at > 60 * 60 * 1000) app.isbnProbes.delete(k);
     let p = app.isbnProbes.get(want);
-    if (!p || now - p.at > 10 * 60 * 1000) {
+    if (!p || now - p.at > 10 * 60 * 1000 || (req.query.fresh && now - p.at > 60 * 1000)) {
       if (!p && app.isbnProbes.size >= 30) return res.status(429).json({ ok: null, note: 'Too many different books checked this hour.' });
       const t0 = Date.now();
       let r;
+      lib.webNote.last = '';
       try { r = await lib.lookup(want); } catch (e) { r = { error: e.message }; }
-      p = { at: now, ok: !!(r && r.title && !r.error), ms: Date.now() - t0, found: r };
+      p = { at: now, ok: !!(r && r.title && !r.error), ms: Date.now() - t0, found: r, web: lib.webNote.last };
       app.isbnProbes.set(want, p);
     }
     const r = p.found || {};
-    return res.json({ ok: p.ok, isbn: want, checked: new Date(p.at).toISOString(), ms: p.ms, sources: r.sources, error: r.error,
+    return res.json({ ok: p.ok, isbn: want, checked: new Date(p.at).toISOString(), ms: p.ms, sources: r.sources, error: r.error, web_note: p.web || '',
       fills: { title: r.title, subtitle: r.subtitle, short_description: r.short_description, author: r.author, series: r.series,
         illustrator: r.detail_illustrator, reading_level: r.detail_reading_level, publisher: r.publisher, year: r.published_year,
         pages: r.pages, description: (r.description || '').slice(0, 200), cover: r.cover_url } });

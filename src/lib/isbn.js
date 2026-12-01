@@ -180,6 +180,7 @@ function publisherOf(raw) {
 // aistudio.google.com in GEMINI_API_KEY). Servers can't search Google directly (it blocks them, tested 1 Dec 2026),
 // and many gift and ministry editions are in stores' listings but in no book database. The answer is kept only if
 // Gemini actually searched, and says the ISBN matched; it is shown as "from a web search, check it".
+const webNote = { last: '' };
 async function fromWeb(isbn13, post = postJson) {
   // the library's Google key (GOOGLE_BOOKS_KEY) once the Gemini API is allowed on it, or a key of its own
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_BOOKS_KEY;
@@ -195,12 +196,13 @@ async function fromWeb(isbn13, post = postJson) {
     try {
       r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
         { contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } });
-    } catch { continue; }
-    if (!r || r.error) continue;
+    } catch (e) { webNote.last = `${m}: ${String((e && e.message) || e).slice(0, 160)}`; continue; }
+    if (!r || r.error) { webNote.last = `${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 200)}` : 'no answer'}`; continue; }
     const c = r.candidates && r.candidates[0];
     const searched = c && c.groundingMetadata && ((c.groundingMetadata.groundingChunks || []).length || (c.groundingMetadata.webSearchQueries || []).length);
     const text = c && c.content && (c.content.parts || []).map((p) => p.text || '').join('');
     const m2 = text && text.match(/\{[\s\S]*\}/);
+    webNote.last = `${m}: searched=${searched ? 'yes' : 'no'}; answer=${String(text || '').replace(/\s+/g, ' ').slice(0, 300)}`;
     if (!m2) return null;
     let j;
     try { j = JSON.parse(m2[0]); } catch { return null; }
@@ -499,5 +501,5 @@ function isbnProblem(raw) {
   return 'That ISBN doesn’t check out, so a digit is probably mistyped. Check it against the back cover.';
 }
 
-module.exports = { publisherOf, fromWeb,
+module.exports = { webNote, publisherOf, fromWeb,
   fromLoc, lookup, normalize, forms, isbnProblem, to13, to10, fetchCover, searchCover, validIsbn, htmlToText, splitSeries, tidyAuthors, tidyTitle };
