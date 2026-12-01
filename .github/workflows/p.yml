@@ -1,0 +1,16 @@
+name: p
+on: { push: { branches: [isbn-ranges] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          npm i isbn3@1 >/dev/null 2>&1
+          node -e "
+          const fs=require('fs');const p=require.resolve('isbn3');console.log('FILES',fs.readdirSync(require('path').dirname(p)).join(' '));
+          const I=require('isbn3');console.log('HY',I.hyphenate('9781566199094'),I.hyphenate('9781404121058'),I.hyphenate('9780310205715'));
+          let g;try{g=require('isbn3/lib/groups')}catch(e){try{g=require('isbn3/lib/groups.js')}catch(e2){}}
+          if(!g){const d=require('path').dirname(p);for(const f of fs.readdirSync(d)){if(/group/i.test(f))console.log('GF',f)}}
+          if(g){const pick={};for(const k of ['978-0','978-1']){pick[k]=g[k]};console.log('RANGES',JSON.stringify(pick))}"
