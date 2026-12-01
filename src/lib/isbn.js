@@ -328,7 +328,7 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
   if (!ol && !gb) {
     const publisher = publisherOf(isbn);
     return {
-      error: `No book database has this ISBN yet${publisher ? `, but the number belongs to ${publisher}, so that's filled in` : ''}. Search the web for the title, or type it from the cover.`,
+      error: `No book database has this ISBN yet${publisher ? ` (the number belongs to ${publisher}, so that's filled in)` : ''}. Check the number and try again, search the web for it, or ask the site admin; the title can also be typed from the cover.`,
       publisher: publisher || '',
       search_url: `https://www.google.com/search?q=${encodeURIComponent('ISBN ' + isbn)}`,
     };

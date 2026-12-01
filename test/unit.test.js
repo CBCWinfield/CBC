@@ -390,7 +390,7 @@ test('ISBN lookup: Google Books and Open Library together, tidied', async () => 
 
   // a Google result for a different book is ignored
   r = await isbnLib.lookup('9780310247456', { getT: async () => '', get: routes({ 'volumes?q=isbn': { items: [{ id: 'z', volumeInfo: { title: 'Wrong', industryIdentifiers: [{ identifier: '9781111111111' }] } }, { id: 'y', volumeInfo: { title: 'Also wrong' } }] } }) });
-  assert.match(r.error, /No book database has this ISBN yet, but the number belongs to Zondervan/);
+  assert.match(r.error, /No book database has this ISBN yet \(the number belongs to Zondervan/);
   assert.match((await isbnLib.lookup('12345')).error, /has 5 digits/);
 });
 
