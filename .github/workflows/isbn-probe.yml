@@ -1,0 +1,27 @@
+name: isbn-probe
+on: { push: { branches: [isbn-probe2] } }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cat > p.js <<'JS'
+          const UA={'User-Agent':'CBC-Library/1.0 (church lending library; cbcwinfield.org)'};
+          const isbns=['9780310339960','9781433502422','9780802412713','9780310205715','9781400208197','9780830847839','9781496442734','9780764219610'];
+          const t=async(u,txt)=>{try{const r=await fetch(u,{headers:UA,signal:AbortSignal.timeout(15000)});const b=await r.text();return [r.status,b]}catch(e){return ['ERR',e.message]}};
+          (async()=>{for(const i of isbns){
+            const [s1,b1]=await t('https://openlibrary.org/api/books?bibkeys=ISBN:'+i+'&format=json&jscmd=data');
+            const [s2,b2]=await t('https://openlibrary.org/search.json?isbn='+i+'&fields=title,author_name&limit=1');
+            const [s3,b3]=await t('https://lx2.loc.gov/sru/lcdb?operation=searchRetrieve&version=1.1&query=bath.isbn%3D'+i+'&maximumRecords=1&recordSchema=mods');
+            const [s4,b4]=await t('https://www.loc.gov/books/?q='+i+'&fo=json&c=1');
+            const [s5,b5]=await t('https://query.wikidata.org/sparql?format=json&query='+encodeURIComponent('SELECT ?l WHERE {?b wdt:P212 ?x. FILTER(REPLACE(?x,"-","")="'+i+'") ?b rdfs:label ?l FILTER(lang(?l)="en")} LIMIT 1'));
+            const [s6,b6]=await t('https://www.googleapis.com/books/v1/volumes?q=isbn:'+i);
+            const m3=(b3.match(/<title>([^<]+)<\/title>/)||[])[1];
+            let m4='';try{const j=JSON.parse(b4);m4=(j.results&&j.results[0]&&j.results[0].title)||''}catch(e){m4='parse'}
+            let m5='';try{m5=JSON.parse(b5).results.bindings[0]?.l?.value||''}catch(e){}
+            console.log(i,'| OL',s1,b1.length>5?'HIT':'miss','| OLsearch',s2,(b2.match(/"title":"([^"]+)/)||[])[1]||'miss','| LoC-SRU',s3,m3||'miss','| loc.gov',s4,m4||'miss','| WD',s5,m5||'miss','| G',s6);
+          }})();
+          JS
+          node p.js
