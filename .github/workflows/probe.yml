@@ -4,12 +4,12 @@ jobs:
   t:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: main, fetch-depth: 5 }
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
       - run: |
-          npm install --no-audit --no-fund >/dev/null 2>&1
-          echo "=== MAIN"; node --test test/unit.test.js 2>&1 | grep -E "^not ok|^# (pass|fail)" 
-          node --test test/unit.test.js 2>&1 | grep -B2 -A25 "^not ok" | grep -E "not ok|error:|expected|actual|message" | head -30
-          git checkout -q HEAD~1; echo "=== BEFORE"; node --test test/unit.test.js 2>&1 | grep -E "^not ok|^# (pass|fail)"
+          echo "VER $(curl -s https://admin.cbcwinfield.org/login | grep -o 'app.js?v=[0-9]*')"
+          for I in 9781404116719 9781404121058 9781404121652 9781404120051 9781404111059; do
+            echo "R $I $(curl -s "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I" | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin); f=d.get('fills',{})
+          print('OK' if d.get('ok') else 'NONE', '|', f.get('title'), '|', f.get('subtitle'), '|', f.get('author'), '|', f.get('publisher'), '|', d.get('sources'), '|', (d.get('error') or '')[:90])")"
+          done
+          echo "HERO $(curl -s https://www.heartturnglobal.org/hero-preview/ | grep -c hx-title)"
