@@ -94,6 +94,49 @@ async function fromOpenLibrary(isbn13, get) {
 const textOf = (x) => (typeof x === 'string' ? x : x && x.value ? String(x.value) : '');
 const yearOf = (s) => { const y = (String(s || '').match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1]; return y ? Number(y) : null; };
 
+// The Library of Congress catalog (no key, and it answers servers): most books from American publishers are in it.
+// Asked only when Open Library has nothing; its record is read like Open Library's (title, writers, publisher, year,
+// pages, subjects, summary). Added 1 Dec 2026, when Google Books stopped answering lookups made without a key.
+async function getText(url) {
+  const res = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'application/xml,text/xml' }, signal: AbortSignal.timeout(15000) });
+  if (!res.ok) return null;
+  return res.text();
+}
+const xmlText = (s) => String(s || '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;|&#39;/g, "'").replace(/\s+/g, ' ').trim();
+async function fromLoc(isbn13, getT = getText) {
+  const keys = [isbn13, to10(isbn13)].filter(Boolean);
+  for (const k of keys) {
+    const x = await getT(`https://lx2.loc.gov/sru/lcdb?operation=searchRetrieve&version=1.1&query=bath.isbn%3D${k}&maximumRecords=1&recordSchema=mods`);
+    if (!x || !/<mods[\s>]/.test(x)) continue;
+    const mods = x.slice(x.search(/<mods[\s>]/));
+    const one = (re) => { const m = mods.match(re); return m ? xmlText(m[1]) : ''; };
+    const ti = (mods.match(/<titleInfo(?![^>]*type=)[^>]*>([\s\S]*?)<\/titleInfo>/) || [])[1] || '';
+    const title = xmlText((ti.match(/<nonSort>([\s\S]*?)<\/nonSort>/) || [])[1] || '') + xmlText((ti.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || '');
+    if (!title) continue;
+    const authors = [...mods.matchAll(/<name[^>]*type="personal"[^>]*>([\s\S]*?)<\/name>/g)]
+      .filter((m) => !/<roleTerm[^>]*>(?!author|creator)[a-z ]+<\/roleTerm>/i.test(m[1]) || /author|creator/i.test(m[1]))
+      .map((m) => xmlText(((m[1].match(/<namePart(?![^>]*type="date")[^>]*>([\s\S]*?)<\/namePart>/) || [])[1]) || ''))
+      .map((n) => n.replace(/,\s*$/, '').replace(/^([^,]+),\s*(.+)$/, '$2 $1').trim())
+      .filter(Boolean);
+    const pagesTxt = one(/<extent>([\s\S]*?)<\/extent>/);
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    // "Downers Grove, IL : InterVarsity Press, 2021" → "InterVarsity Press"
+    const pub = one(/<publisher>([\s\S]*?)<\/publisher>/).replace(/^[^:]*:\s*/, '').replace(/,?\s*(c|©)?\d{4}\.?$/, '').replace(/[,;:.]\s*$/, '').trim();
+    return {
+      title: cap(title.replace(/\s*[/:;]\s*$/, '')),
+      subtitle: xmlText((ti.match(/<subTitle>([\s\S]*?)<\/subTitle>/) || [])[1] || '').replace(/\s*[/:;]\s*$/, ''),
+      authors: [...new Set(authors)],
+      publisher: pub,
+      year: yearOf(one(/<dateIssued[^>]*>([\s\S]*?)<\/dateIssued>/)),
+      pages: Number((pagesTxt.match(/(\d{2,5})\s*p/) || [])[1]) || null,
+      description: one(/<abstract[^>]*>([\s\S]*?)<\/abstract>/),
+      subjects: [...new Set([...mods.matchAll(/<topic>([\s\S]*?)<\/topic>/g)].map((m) => xmlText(m[1]).replace(/\.$/, '')).filter(Boolean))],
+      cover: '',
+    };
+  }
+  return null;
+}
+
 // Google Books: usually the cleanest title, writers and publisher, and the publisher's description with its italics.
 async function fromGoogle(isbn, get, given) {
   // isbn is the 13-digit form; Google matches either, and the right volume is picked by its identifiers below.
@@ -210,12 +253,23 @@ function audiencesFrom(gb, subjects) {
   return [];
 }
 
-async function lookup(raw, { get = getJson, google = null } = {}) {
+async function lookup(raw, { get = getJson, getT = getText, google = null } = {}) {
   const typed = validIsbn(raw);
   if (!typed) return { error: isbnProblem(raw) };
   const isbn = to13(typed);
   const safe = (p) => p.catch(() => null);
-  const [ol, gb] = await Promise.all([safe(fromOpenLibrary(isbn, get)), safe(fromGoogle(isbn, get, google))]);
+  const [olFound, gb] = await Promise.all([safe(fromOpenLibrary(isbn, get)), safe(fromGoogle(isbn, get, google))]);
+  // nothing from Open Library: the Library of Congress fills the same place
+  // the Library of Congress: the whole record when Open Library has none, else whatever Open Library left blank
+  // (Open Library often has no summary or page count; Google, which had them, no longer answers without a key)
+  const loc = await safe(fromLoc(isbn, getT));
+  let ol = olFound || loc;
+  if (olFound && loc) {
+    ol = { ...olFound };
+    for (const k of ['subtitle', 'publisher', 'year', 'pages', 'description']) if (!ol[k] && loc[k]) ol[k] = loc[k];
+    if (!ol.authors.length) ol.authors = loc.authors;
+    ol.subjects = [...new Set([...(ol.subjects || []), ...(loc.subjects || [])])];
+  }
   if (!ol && !gb) return { error: 'No book was found for that ISBN. You can type the details in yourself.' };
   const pick = (...xs) => xs.find((x) => x != null && String(x).trim() !== '') ?? '';
 
@@ -265,7 +319,7 @@ async function lookup(raw, { get = getJson, google = null } = {}) {
     audience: audiences[0] || '',
     tags,
     cover_url: pick(ol && ol.cover, gb && gb.cover),
-    sources: [gb && 'Google Books', ol && 'Open Library'].filter(Boolean).join(' and '),
+    sources: [gb && 'Google Books', olFound && 'Open Library', loc && 'the Library of Congress'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1'),
   };
 }
 
@@ -318,4 +372,5 @@ function isbnProblem(raw) {
   return 'That ISBN doesn’t check out, so a digit is probably mistyped. Check it against the back cover.';
 }
 
-module.exports = { lookup, normalize, forms, isbnProblem, to13, to10, fetchCover, searchCover, validIsbn, htmlToText, splitSeries, tidyAuthors, tidyTitle };
+module.exports = {
+  fromLoc, lookup, normalize, forms, isbnProblem, to13, to10, fetchCover, searchCover, validIsbn, htmlToText, splitSeries, tidyAuthors, tidyTitle };
