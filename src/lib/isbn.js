@@ -119,11 +119,14 @@ async function fromLoc(isbn13, getT = getText) {
       .map((n) => n.replace(/,\s*$/, '').replace(/^([^,]+),\s*(.+)$/, '$2 $1').trim())
       .filter(Boolean);
     const pagesTxt = one(/<extent>([\s\S]*?)<\/extent>/);
+    const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+    // "Downers Grove, IL : InterVarsity Press, 2021" → "InterVarsity Press"
+    const pub = one(/<publisher>([\s\S]*?)<\/publisher>/).replace(/^[^:]*:\s*/, '').replace(/,?\s*(c|©)?\d{4}\.?$/, '').replace(/[,;:.]\s*$/, '').trim();
     return {
-      title: title.replace(/\s*[/:;]\s*$/, ''),
+      title: cap(title.replace(/\s*[/:;]\s*$/, '')),
       subtitle: xmlText((ti.match(/<subTitle>([\s\S]*?)<\/subTitle>/) || [])[1] || '').replace(/\s*[/:;]\s*$/, ''),
       authors: [...new Set(authors)],
-      publisher: one(/<publisher>([\s\S]*?)<\/publisher>/).replace(/[,;:]\s*$/, ''),
+      publisher: pub,
       year: yearOf(one(/<dateIssued[^>]*>([\s\S]*?)<\/dateIssued>/)),
       pages: Number((pagesTxt.match(/(\d{2,5})\s*p/) || [])[1]) || null,
       description: one(/<abstract[^>]*>([\s\S]*?)<\/abstract>/),
@@ -257,8 +260,16 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
   const safe = (p) => p.catch(() => null);
   const [olFound, gb] = await Promise.all([safe(fromOpenLibrary(isbn, get)), safe(fromGoogle(isbn, get, google))]);
   // nothing from Open Library: the Library of Congress fills the same place
-  const loc = olFound ? null : await safe(fromLoc(isbn, getT));
-  const ol = olFound || loc;
+  // the Library of Congress: the whole record when Open Library has none, else whatever Open Library left blank
+  // (Open Library often has no summary or page count; Google, which had them, no longer answers without a key)
+  const loc = await safe(fromLoc(isbn, getT));
+  let ol = olFound || loc;
+  if (olFound && loc) {
+    ol = { ...olFound };
+    for (const k of ['subtitle', 'publisher', 'year', 'pages', 'description']) if (!ol[k] && loc[k]) ol[k] = loc[k];
+    if (!ol.authors.length) ol.authors = loc.authors;
+    ol.subjects = [...new Set([...(ol.subjects || []), ...(loc.subjects || [])])];
+  }
   if (!ol && !gb) return { error: 'No book was found for that ISBN. You can type the details in yourself.' };
   const pick = (...xs) => xs.find((x) => x != null && String(x).trim() !== '') ?? '';
 
@@ -308,7 +319,7 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
     audience: audiences[0] || '',
     tags,
     cover_url: pick(ol && ol.cover, gb && gb.cover),
-    sources: [gb && 'Google Books', olFound && 'Open Library', loc && 'the Library of Congress'].filter(Boolean).join(' and '),
+    sources: [gb && 'Google Books', olFound && 'Open Library', loc && 'the Library of Congress'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1'),
   };
 }
 
