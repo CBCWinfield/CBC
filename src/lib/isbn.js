@@ -198,7 +198,11 @@ async function fromWeb(isbn13, post = postJson) {
     try {
       r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
         { contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } });
-    } catch (e) { notes.push(`${m}: ${String((e && e.message) || e).slice(0, 160)}`); webNote.last = notes.join(' / '); continue; }
+    } catch (e) {
+      // a search that ran out of time won't go faster on the next model; only a refused model name moves on
+      notes.push(`${m}: ${String((e && e.message) || e).slice(0, 160)}`); webNote.last = notes.join(' / ');
+      return null;
+    }
     if (!r || r.error) { notes.push(`${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 160)}` : 'no answer'}`); webNote.last = notes.join(' / '); continue; }
     const c = r.candidates && r.candidates[0];
     const searched = c && c.groundingMetadata && ((c.groundingMetadata.groundingChunks || []).length || (c.groundingMetadata.webSearchQueries || []).length);
@@ -220,7 +224,7 @@ async function fromWeb(isbn13, post = postJson) {
   return null;
 }
 async function postJson(url, body) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(25000) });
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(70000) });
   return res.json();
 }
 
