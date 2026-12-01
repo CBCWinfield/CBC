@@ -9,7 +9,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: npm ci --no-audit --no-fund
+      - run: npm install --no-audit --no-fund
       - run: npm test 2>&1 | tail -4
       - run: |
           DATABASE_URL=postgresql://postgres:p@127.0.0.1:5432/cbc PORT=3100 CHECKIN_ADMIN_PASSWORD=testpass123 ADMIN_EMAIL=lib@example.com ADMIN_PASSWORD=testpass123 node src/server.js > s.log 2>&1 &
