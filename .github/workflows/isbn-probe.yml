@@ -1,0 +1,16 @@
+name: isbn-probe
+on: { push: { branches: [ryker-isbn-loc] } }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          node -e "
+          const L=require('./src/lib/isbn');
+          (async()=>{
+            for (const i of ['9780310205715','9780830847839','9780764219610']) { const r=await L.fromLoc(i); console.log('LOC',i,JSON.stringify(r).slice(0,260)); }
+            for (const i of ['9780310205715','9780802412713','9781400208197','9780830847839','9780764219610','0310205719','9780785288220','9781589976252']) { const t=Date.now(); const r=await L.lookup(i); console.log('LOOKUP',i,Date.now()-t+'ms',JSON.stringify({title:r.title,author:r.author,publisher:r.publisher,year:r.published_year,pages:r.pages,desc:(r.description||'').length,cover:!!r.cover_url,src:r.sources,err:r.error})); }
+          })()"
