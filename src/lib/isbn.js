@@ -188,9 +188,11 @@ async function fromGoogle(isbn, get, given) {
   // Only a volume that lists this ISBN (13 or 10 digits) counts. A search for the bare number was tried on 1 Dec 2026
   // and taken out the same hour: for a book Google doesn't list, it finds old scanned reports whose pages happen to
   // contain those digits (the Billy Graham ISBN came back as "Monthly Air Force List").
-  const pick = (list) => {
+  // (strict: the ISBN-10 search must find a volume listing the number; a lone result without ISBNs is trusted only
+  // from the first, exact search, since the ISBN-10 search turned up an unrelated census report for 978-1-4041-2105-8)
+  const pick = (list, strict) => {
     const items = (list && list.items) || [];
-    return items.find((it) => ids(it).some((x) => want.has(x))) || (items.length === 1 && !isbnIds(items[0]).length ? items[0] : null);
+    return items.find((it) => ids(it).some((x) => want.has(x))) || (!strict && items.length === 1 && !isbnIds(items[0]).length ? items[0] : null);
   };
   let item = given && Array.isArray(given.items) ? pick(given) : null;
   const tries = [`isbn:${to13(isbn)}`, to10(isbn) && `isbn:${to10(isbn)}`].filter(Boolean);
@@ -198,7 +200,7 @@ async function fromGoogle(isbn, get, given) {
     if (i === 0 && given && Array.isArray(given.items)) continue; // the browser already asked this one
     let list = null;
     try { list = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(tries[i])}&maxResults=5${key}`); } catch { list = null; }
-    item = pick(list);
+    item = pick(list, i > 0);
   }
   if (!item) return null;
   let v = item.volumeInfo || {};
