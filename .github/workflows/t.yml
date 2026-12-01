@@ -1,0 +1,11 @@
+name: t
+on: { push: { branches: [isbn-fix-exports] } }
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund >/dev/null 2>&1
+      - run: node --test test/unit.test.js 2>&1 | grep -E "^not ok|^# (pass|fail)"; node --test test/unit.test.js >/dev/null 2>&1
