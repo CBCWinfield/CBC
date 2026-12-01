@@ -6,11 +6,16 @@ jobs:
     steps:
       - run: |
           UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
-          for Q in '9781404116719' '978-1-4041-1671-9' '9781593287726' '978-1-59328-772-6'; do
-            echo "== $Q"
-            echo "RSS $(curl -sL -A "$UA" "https://www.bing.com/search?q=%22$Q%22&format=rss&setlang=en-US&cc=US" | grep -o '<title>[^<]*</title>' | sed 's/<[^>]*>//g' | head -6 | tr '\n' '|')"
-            echo "HTML $(curl -sL -A "$UA" -H 'Accept-Language: en-US' "https://www.bing.com/search?q=%22$Q%22&setlang=en-US&cc=US" | grep -o '<h2[^>]*><a[^>]*>[^<]*' | sed 's/.*>//' | head -6 | tr '\n' '|')"
+          for I in 9781404116719 9781593287726; do
+            echo "== $I"
+            echo "EBAY $(curl -sL -A "$UA" -H 'Accept-Language: en-US' "https://www.ebay.com/sch/i.html?_nkw=$I" | grep -o 'class="s-item__title"[^>]*>\(<[^>]*>\)*[^<]*\|s-card__title[^>]*>\(<[^>]*>\)*[^<]*' | sed 's/<[^>]*>//g;s/.*>//' | head -4 | tr '\n' '|')"
+            echo "EBAYT $(curl -sL -A "$UA" "https://www.ebay.com/sch/i.html?_nkw=$I" | grep -o '<title>[^<]*')"
+            echo "BSHOP $(curl -sL -A "$UA" "https://bookshop.org/book/$I" | grep -o '<title>[^<]*\|og:title" content="[^"]*' | head -2 | tr '\n' '|')"
+            echo "BAM $(curl -sL -A "$UA" "https://www.booksamillion.com/p/$I" | grep -o '<title>[^<]*' | head -1)"
+            echo "ALIB $(curl -sL -A "$UA" "https://www.alibris.com/booksearch?mtype=B&keyword=$I" | grep -o '<title>[^<]*\|itemprop="name"[^>]*>[^<]*' | head -3 | tr '\n' '|')"
+            echo "HPB $(curl -sL -A "$UA" "https://www.hpb.com/search?q=$I" | grep -o '<title>[^<]*' | head -1)"
+            echo "ABE $(curl -sL -A "$UA" "https://www.abebooks.com/servlet/SearchResults?kn=$I" | grep -o 'data-cy="listing-title"[^>]*>[^<]*\|<h2[^>]*>[^<]*\|title-and-author[^<]*<[^<]*' | head -3 | tr '\n' '|')"
+            echo "WOB $(curl -sL -A "$UA" "https://www.wob.com/en-us/books/isbn/$I" | grep -o '<title>[^<]*' | head -1)"
+            echo "BWBAPI $(curl -sL -A "$UA" "https://products.betterworldbooks.com/service.aspx?ItemId=$I" | head -c 200)"
+            echo "OPENBD $(curl -s "https://api.openbd.jp/v1/get?isbn=$I" | head -c 120)"
           done
-          echo "AMZ-ISBN10 $(curl -sL -A "$UA" -H 'Accept-Language: en-US,en;q=0.9' -H 'Accept: text/html' "https://www.amazon.com/dp/1404116710" | grep -o '<title>[^<]*\|id="productTitle"[^>]*>[^<]*' | head -2 | tr '\n' ' ')"
-          echo "CBD $(curl -sL -A "$UA" "https://www.christianbook.com/apps/search?Ntt=9781404116719&Ntk=keywords&action=Search" | grep -o 'href="/[^"]*?event=[^"]*"[^>]*>[^<]*\|class="CBD-PreviewGroupItemTitle[^<]*<[^<]*' | head -4 | tr '\n' ' ')"
-          echo "CBDALL $(curl -sL -A "$UA" "https://www.christianbook.com/apps/search?Ntt=9781404116719&Ntk=keywords&action=Search" | grep -io 'god.s love for you[^<]\{0,80\}' | head -3 | tr '\n' ' ')"
