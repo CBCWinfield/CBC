@@ -13,6 +13,8 @@ async follow(r){while(r.location)r=await this.go(r.location);return r}}
  const wed=/name="date" value="([^"]+)"/.exec((await a.go('/checkin/count?service=wednesday')).body)[1];
  r=await a.follow(await a.post('/checkin/count',{service:'wednesday',date:wed,adults:'40',kids:'15',teens:'9',little:'6'}));assert.match(r.body,/Total <strong>70<\/strong>/);
  assert.match(r.body,/Wednesday average/);
+ r=await a.go('/checkin/attendance');assert.strictEqual(r.status,200);assert.match(r.body,/Week of/);assert.match(r.body,/<strong>107<\/strong>/);assert.match(r.body,/<strong>70<\/strong>/);
+ r=await a.go('/checkin/attendance.csv');assert.match(r.body,/Date,Service,Adults,Kids,Teens,Infants and toddlers,Total,Entered by/);assert.match(r.body,/Sunday,84,23,,,107/);assert.match(r.body,/Wednesday,40,15,9,6,70/);
  r=await a.go('/checkin/admin');assert.match(r.body,/href="\/checkin\/count"/);
  // public page
  const p=new B();r=await p.go('/count');assert.match(r.body,/isn’t turned on yet/);
