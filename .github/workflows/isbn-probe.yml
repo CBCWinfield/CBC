@@ -1,0 +1,18 @@
+name: isbn-probe
+on: { push: { branches: [isbn-probe] } }
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          node -e "
+          const isbn=require('./src/lib/isbn');
+          (async()=>{
+            for (const u of ['https://openlibrary.org/api/books?bibkeys=ISBN:9780310339960&format=json&jscmd=data','https://www.googleapis.com/books/v1/volumes?q=isbn:9780310339960']) {
+              try { const r=await fetch(u,{headers:{'User-Agent':'CBC-Library/1.0 (church lending library)'},signal:AbortSignal.timeout(15000)}); console.log(r.status,u.slice(0,60),(await r.text()).slice(0,200).replace(/\s+/g,' ')); } catch(e){ console.log('ERR',u.slice(0,60),e.message) }
+            }
+            for (const i of ['9780310339960','0802412718','9781433502422']) { const t=Date.now(); const r=await isbn.lookup(i); console.log(i, Date.now()-t+'ms', JSON.stringify({t:r.title,a:r.author||r.authors,src:r.sources,err:r.error}).slice(0,200)); }
+          })()"
