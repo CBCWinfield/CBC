@@ -5,9 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 5; for k in $(seq 1 40); do r=$(curl -s https://heartturn-accounts.onrender.com/academy/health); echo "$r" | grep -q '"ok":true' && break; sleep 10; done
-          echo "HEALTH $r"
-          echo "NOAUTH $(curl -s -X POST -H 'Content-Type: application/json' -d '{"course":"BIB 101","kind":"final"}' https://heartturn-accounts.onrender.com/academy/start)"
           S=https://www.heartturnglobal.org
-          echo "SRC $(curl -s -o /dev/null -w '%{http_code}' $S/_build/exams/BIB.txt)"
-          echo "PUBANS $(curl -s "$S/berean-bible-academy/exams/BIB.js?x=$RANDOM" | grep -o '"Genesis 1:26-31"\]' | head -1) $(curl -s "$S/berean-bible-academy/exams/BIB.js?x=$RANDOM" | grep -o ',-1,"Genesis 1:26-31"' | head -1)"
+          echo "SRC $(curl -s "$S/_build/exams/BIB.txt?x=$RANDOM" | head -c 120 | tr '\n' ' ')"
+          echo "SRC2 $(curl -s "$S/_build/exams/BIB.txt" | head -c 120 | tr '\n' ' ')"
+          echo "KEYS $(curl -s "$S/_build/exams/keys-BIB.json" | head -c 80)"
