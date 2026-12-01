@@ -24,5 +24,5 @@ async follow(r){while(r.location)r=await this.go(r.location);return r}}
  r=await p.follow(await p.post('/count',{service:'sunday',date:sun,adults:'90',kids:'25'}));assert.match(r.body,/Total <strong>115<\/strong>/);
  const fresh=new B();fresh.c={cbc_count:p.c.cbc_count};r=await fresh.go('/count');assert.match(r.body,/Total for Sunday/,'remembered without session');
  await a.follow(await a.post('/checkin/count/pin',{pin:'9999'}));r=await fresh.go('/count');assert.match(r.body,/name="pin"/,'new PIN locks old phones');
- r=await p.go('/checkin/count');assert.ok(r.status===302||r.status===403,'public user cannot open admin');
+ r=await p.go('/checkin/count');assert.ok((r.status>=300&&r.status<400&&/login/.test(r.location))||r.status===403,'public user cannot open admin: '+r.status);
  console.log('ALL OK');process.exit(0)})().catch(e=>{console.error(e.message);process.exit(1)});
