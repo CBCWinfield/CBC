@@ -5,6 +5,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for w in henry/mhc edersheim/lifetimes calvin/institutes hodge/theology1 schaff/npnf201 foxe/martyrs augustine/confess bunyan/pilgrim murray/prayer bounds/power edwards/brainerd spurgeon/soulwinner chesterton/orthodoxy baxter/pastor sibbes/bruised spurgeon/lectures murray/spirit bruce/training edwards/marks edwards/affections owen/mortification kempis/imitation calvin/chr_life law/serious_call bunyan/grace augustine/doctrine athanasius/incarnation bonar/gods_way ryle/holiness watson/divinity machen/christianity_liberalism torrey/power broadus/preparation; do
-            u="https://ccel.org/ccel/$w"; c=$(curl -sL -o /tmp/p -w '%{http_code}' "$u"); t=$(grep -o '<title>[^<]*' /tmp/p | head -1 | cut -c8-90); echo "CC $w $c $t"; done
-          for q in "new testament greek for beginners machen" "introductory hebrew grammar davidson" "preparation and delivery of sermons broadus"; do echo "IA $q $(curl -s "https://archive.org/advancedsearch.php?q=$(echo $q | sed 's/ /+/g')&fl[]=identifier&fl[]=title&fl[]=year&rows=3&output=json" | head -c 400)"; done
+          A=https://heartturn-accounts.onrender.com; S=https://www.heartturnglobal.org/berean-bible-academy
+          echo "R1 IHEALTH $(curl -s $A/instructor/health)"
+          echo "R2 ASKNOAUTH $(curl -s -w ' %{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' $A/instructor/ask)"
+          echo "R3 SEMJS $(curl -s "$S/seminary.js?x=$RANDOM" | grep -c 'Treat this like a real class')"
+          echo "R4 DRILLS $(curl -s "$S/seminary.js?x=$RANDOM" | grep -c 'drillsHTML')"
+          echo "R5 VOCAB $(curl -s "$S/drills/vocab.json?x=$RANDOM" | head -c 80)"
+          echo "R6 COURSES $(curl -s "$S/courses.json?x=$RANDOM" | head -c 60)"
+          echo "R7 LEX $(curl -s -o /dev/null -w '%{http_code}' "https://www.heartturnglobal.org/_build/exams/lexicon.json")"
