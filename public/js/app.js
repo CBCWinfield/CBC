@@ -423,6 +423,15 @@
         .then(function (d) {
           if (d.error) {
             isbnStatus.textContent = d.error;
+            // not in any database: the publisher from the ISBN's prefix, and a web search for the title
+            if (d.publisher && field('publisher') && !field('publisher').value.trim()) setField('publisher', d.publisher);
+            if (d.search_url) {
+              var web = document.createElement('a');
+              web.href = d.search_url; web.target = '_blank'; web.rel = 'noopener';
+              web.textContent = 'Search the web for this ISBN';
+              isbnStatus.appendChild(document.createTextNode(' '));
+              isbnStatus.appendChild(web);
+            }
             if (d.duplicate) isbnStatus.appendChild(dupNote(d.duplicate));
             return;
           }

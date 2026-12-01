@@ -458,3 +458,11 @@ test('youtube: a scheduled stream is not "the latest sermon"', () => {
   const vids = [{ id: 'a', title: 'Out of Time', views: 0 }, { id: 'b', title: 'Out of Time', views: 5 }, { id: 'c', title: 'Glory', views: 0 }];
   assert.deepStrictEqual([...placeholders(vids)], ['a']);
 });
+
+test('publisherOf: the publisher from an ISBN prefix, for books no database has', () => {
+  const isbnLib = require('../src/lib/isbn');
+  assert.strictEqual(isbnLib.publisherOf('978-1-4041-1671-9'), 'Thomas Nelson');
+  assert.strictEqual(isbnLib.publisherOf('9780310205715'), 'Zondervan');
+  assert.strictEqual(isbnLib.publisherOf('9781414316802'), 'Tyndale House');
+  assert.strictEqual(isbnLib.publisherOf('9780000000002'), null);
+});
