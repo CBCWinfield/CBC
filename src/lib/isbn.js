@@ -159,17 +159,51 @@ async function fromLoc(isbn13, getT = getText) {
   return null;
 }
 
+// The publisher an ISBN was issued to, from its publisher prefix: for books no database has yet. Christian publishers
+// the library buys from most; prefixes from the publishers' own ISBN blocks.
+const PUBLISHERS = [
+  ['9780785', 'Thomas Nelson'], ['9780840', 'Thomas Nelson'], ['9780718', 'Thomas Nelson'], ['97814002', 'Thomas Nelson'],
+  ['97814003', 'Thomas Nelson'], ['97814041', 'Thomas Nelson'], ['9780849', 'Thomas Nelson (Word)'], ['9780310', 'Zondervan'],
+  ['9780842', 'Tyndale House'], ['97814143', 'Tyndale House'], ['97814964', 'Tyndale House'], ['9780891', 'Crossway'],
+  ['978158134', 'Crossway'], ['97814335', 'Crossway'], ['9780802', 'Moody Publishers'], ['9780801', 'Baker Books'],
+  ['9780800', 'Revell'], ['9780764', 'Bethany House'], ['9780805', 'B&H Publishing'], ['97814336', 'B&H Publishing'],
+  ['97815359', 'B&H Publishing'], ['9780830', 'InterVarsity Press'], ['9780825', 'Kregel Publications'],
+  ['978087552', 'P&R Publishing'], ['978085151', 'Banner of Truth'],
+];
+function publisherOf(raw) {
+  const d = to13(validIsbn(raw) || '') || '';
+  const hit = PUBLISHERS.filter(([p]) => d.startsWith(p)).sort((a, b) => b[0].length - a[0].length)[0];
+  return hit ? hit[1] : null;
+}
+
 // Google Books: usually the cleanest title, writers and publisher, and the publisher's description with its italics.
 async function fromGoogle(isbn, get, given) {
   // isbn is the 13-digit form; Google matches either, and the right volume is picked by its identifiers below.
   // given: Google's answer fetched by the librarian's own browser (public/js/app.js). Google refuses servers that ask
   // without a key ("Quota exceeded", seen 1 Dec 2026 from cloud machines), but answers a person's browser.
   const key = process.env.GOOGLE_BOOKS_KEY ? `&key=${encodeURIComponent(process.env.GOOGLE_BOOKS_KEY)}` : '';
-  const list = given && Array.isArray(given.items) ? given : await get(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&maxResults=5${key}`);
-  const items = (list && list.items) || [];
   const want = new Set([isbn, to13(isbn), to10(isbn)].filter(Boolean));
   const ids = (it) => ((it.volumeInfo && it.volumeInfo.industryIdentifiers) || []).map((x) => clean(x.identifier));
-  const item = items.find((it) => ids(it).some((x) => want.has(x))) || (items.length === 1 && !ids(items[0]).length ? items[0] : null);
+  const isbnIds = (it) => ids(it).filter((x) => /^(97[89])?\d{9}[\dX]$/.test(x));
+  // Some books Google knows are filed without that ISBN in their record (Billy Graham's "God's Love for You",
+  // 978-1-4041-1671-9, 1 Dec 2026), so after isbn: with both forms, the bare number is searched too: Google reads the
+  // copyright page, where the number is printed. A volume found that way counts only if it lists no other ISBN.
+  const pick = (list, loose) => {
+    const items = (list && list.items) || [];
+    return (
+      items.find((it) => ids(it).some((x) => want.has(x))) ||
+      (loose ? items.find((it) => !isbnIds(it).length) : null) ||
+      (items.length === 1 && !isbnIds(items[0]).length ? items[0] : null)
+    );
+  };
+  let item = given && Array.isArray(given.items) ? pick(given, false) : null;
+  const tries = [`isbn:${to13(isbn)}`, to10(isbn) && `isbn:${to10(isbn)}`, to13(isbn), to10(isbn)].filter(Boolean);
+  for (let i = 0; !item && i < tries.length; i++) {
+    if (i === 0 && given && Array.isArray(given.items)) continue; // the browser already asked this one
+    let list = null;
+    try { list = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(tries[i])}&maxResults=5${key}`); } catch { list = null; }
+    item = pick(list, i >= 2);
+  }
   if (!item) return null;
   let v = item.volumeInfo || {};
   // the volume itself has the description with its formatting, and fuller subjects
@@ -293,7 +327,14 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
     if (!ol.authors.length) ol.authors = loc.authors;
     ol.subjects = [...new Set([...(ol.subjects || []), ...(loc.subjects || [])])];
   }
-  if (!ol && !gb) return { error: 'No book was found for that ISBN. You can type the details in yourself.' };
+  if (!ol && !gb) {
+    const publisher = publisherOf(isbn);
+    return {
+      error: `No book database has this ISBN yet${publisher ? `, but the number belongs to ${publisher}, so that's filled in` : ''}. Search the web for the title, or type it from the cover.`,
+      publisher: publisher || '',
+      search_url: `https://www.google.com/search?q=${encodeURIComponent('ISBN ' + isbn)}`,
+    };
+  }
   const pick = (...xs) => xs.find((x) => x != null && String(x).trim() !== '') ?? '';
 
   // the title from Google when it has one (cleaner), else Open Library's; a series in brackets moves to Series
