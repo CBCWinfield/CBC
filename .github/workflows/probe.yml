@@ -5,11 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          A=https://heartturn-accounts.onrender.com; S=https://www.heartturnglobal.org/berean-bible-academy
-          echo "R1 IHEALTH $(curl -s $A/instructor/health)"
-          echo "R2 ASKNOAUTH $(curl -s -w ' %{http_code}' -X POST -H 'Content-Type: application/json' -d '{}' $A/instructor/ask)"
-          echo "R3 SEMJS $(curl -s "$S/seminary.js?x=$RANDOM" | grep -c 'Treat this like a real class')"
-          echo "R4 DRILLS $(curl -s "$S/seminary.js?x=$RANDOM" | grep -c 'drillsHTML')"
-          echo "R5 VOCAB $(curl -s "$S/drills/vocab.json?x=$RANDOM" | head -c 80)"
-          echo "R6 COURSES $(curl -s "$S/courses.json?x=$RANDOM" | head -c 60)"
-          echo "R7 LEX $(curl -s -o /dev/null -w '%{http_code}' "https://www.heartturnglobal.org/_build/exams/lexicon.json")"
+          echo "R1 HOME $(curl -s "https://www.heartturnglobal.org/?x=$RANDOM" | grep -c 'data-hx-tour')"
+          echo "R2 THUMB $(curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}' https://i.ytimg.com/vi/KKR2cvU1Olc/mqdefault.jpg)"
+          echo "R3 EMBED $(curl -s https://www.youtube-nocookie.com/embed/KKR2cvU1Olc | grep -o 'playabilityStatus[^}]\{0,80\}' | head -1)"
+          echo "R4 CSS $(curl -s "https://www.heartturnglobal.org/?x=$RANDOM" | grep -o 'home.css?v=[a-z0-9]*')"
