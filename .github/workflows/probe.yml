@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for k in $(seq 1 40); do r=$(curl -s https://heartturn-accounts.onrender.com/academy/health); echo "$r" | grep -q '"ok":true' && break; sleep 10; done
+          sleep 5; for k in $(seq 1 40); do r=$(curl -s https://heartturn-accounts.onrender.com/academy/health); echo "$r" | grep -q '"ok":true' && break; sleep 10; done
           echo "HEALTH $r"
           echo "NOAUTH $(curl -s -X POST -H 'Content-Type: application/json' -d '{"course":"BIB 101","kind":"final"}' https://heartturn-accounts.onrender.com/academy/start)"
           S=https://www.heartturnglobal.org
