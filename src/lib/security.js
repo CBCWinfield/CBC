@@ -159,7 +159,7 @@ function headers() {
       "style-src-attr 'unsafe-inline'",
       "font-src 'self' https://fonts.gstatic.com",
       "script-src 'self'",
-      "connect-src 'self'",
+      "connect-src 'self' https://www.googleapis.com",
       "media-src 'self' blob:",
       "frame-src 'self' https://player.vimeo.com https://www.youtube-nocookie.com https://www.youtube.com",
       `frame-ancestors 'self' ${FRAME_ANCESTORS}`,

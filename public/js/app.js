@@ -363,7 +363,22 @@
       clearTimeout(autoT);
       lookupBtn.disabled = true;
       isbnStatus.textContent = 'Looking up the book…';
-      fetch('/admin/books/lookup?isbn=' + encodeURIComponent(isbn), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      // Google first, from this browser (Google refuses the server without a key), then the server does the rest
+      var digits = isbnDigits(isbn);
+      var ctl = window.AbortController ? new AbortController() : null;
+      var gt = setTimeout(function () { if (ctl) ctl.abort(); }, 8000);
+      fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + encodeURIComponent(digits) + '&maxResults=5', { signal: ctl ? ctl.signal : undefined, credentials: 'omit' })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .catch(function () { return null; })
+        .then(function (google) {
+          clearTimeout(gt);
+          return fetch('/admin/books/lookup', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, Accept: 'application/json' },
+            body: JSON.stringify({ isbn: isbn, google: google }),
+          });
+        })
         .then(function (r) { return r.json(); })
         .then(function (d) {
           if (d.error) {

@@ -95,10 +95,12 @@ const textOf = (x) => (typeof x === 'string' ? x : x && x.value ? String(x.value
 const yearOf = (s) => { const y = (String(s || '').match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1]; return y ? Number(y) : null; };
 
 // Google Books: usually the cleanest title, writers and publisher, and the publisher's description with its italics.
-async function fromGoogle(isbn, get) {
-  // isbn is the 13-digit form; Google matches either, and the right volume is picked by its identifiers below
+async function fromGoogle(isbn, get, given) {
+  // isbn is the 13-digit form; Google matches either, and the right volume is picked by its identifiers below.
+  // given: Google's answer fetched by the librarian's own browser (public/js/app.js). Google refuses servers that ask
+  // without a key ("Quota exceeded", seen 1 Dec 2026 from cloud machines), but answers a person's browser.
   const key = process.env.GOOGLE_BOOKS_KEY ? `&key=${encodeURIComponent(process.env.GOOGLE_BOOKS_KEY)}` : '';
-  const list = await get(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&maxResults=5${key}`);
+  const list = given && Array.isArray(given.items) ? given : await get(`https://www.googleapis.com/books/v1/volumes?q=isbn:${isbn}&maxResults=5${key}`);
   const items = (list && list.items) || [];
   const want = new Set([isbn, to13(isbn), to10(isbn)].filter(Boolean));
   const ids = (it) => ((it.volumeInfo && it.volumeInfo.industryIdentifiers) || []).map((x) => clean(x.identifier));
@@ -208,12 +210,12 @@ function audiencesFrom(gb, subjects) {
   return [];
 }
 
-async function lookup(raw, { get = getJson } = {}) {
+async function lookup(raw, { get = getJson, google = null } = {}) {
   const typed = validIsbn(raw);
   if (!typed) return { error: isbnProblem(raw) };
   const isbn = to13(typed);
   const safe = (p) => p.catch(() => null);
-  const [ol, gb] = await Promise.all([safe(fromOpenLibrary(isbn, get)), safe(fromGoogle(isbn, get))]);
+  const [ol, gb] = await Promise.all([safe(fromOpenLibrary(isbn, get)), safe(fromGoogle(isbn, get, google))]);
   if (!ol && !gb) return { error: 'No book was found for that ISBN. You can type the details in yourself.' };
   const pick = (...xs) => xs.find((x) => x != null && String(x).trim() !== '') ?? '';
 
