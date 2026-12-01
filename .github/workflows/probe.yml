@@ -5,14 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          I=9781404116719
-          echo "LIVE $(curl -s "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I" | head -c 600)"
-          echo "OL $(curl -s "https://openlibrary.org/isbn/$I.json" | head -c 300)"
-          echo "OLS $(curl -s "https://openlibrary.org/search.json?isbn=$I" | head -c 300)"
-          echo "GB $(curl -s "https://www.googleapis.com/books/v1/volumes?q=isbn:$I" | head -c 400)"
-          echo "LOC $(curl -s "https://lx2.loc.gov:210/LCDB?operation=searchRetrieve&version=1.1&query=bath.isbn=$I&maximumRecords=1&recordSchema=mods" | head -c 300)"
-          echo "WC $(curl -sL -A 'Mozilla/5.0' "https://search.worldcat.org/search?q=bn:$I" | grep -o '<title>[^<]*' | head -2)"
-          echo "AMZ $(curl -sL -A 'Mozilla/5.0 (Macintosh)' "https://www.amazon.com/s?k=$I" | grep -o 'a-size-medium a-color-base a-text-normal">[^<]*' | head -3)"
-          echo "BF $(curl -sL -A 'Mozilla/5.0' "https://www.bookfinder.com/search/?isbn=$I" | grep -o '<title>[^<]*' | head -1)"
-          echo "ISBNDB $(curl -sL -A 'Mozilla/5.0' "https://isbndb.com/book/$I" | grep -o '<title>[^<]*' | head -1)"
-          echo "CBD $(curl -sL -A 'Mozilla/5.0' "https://www.christianbook.com/apps/search?Ntt=$I" | grep -o '<title>[^<]*' | head -1)"
+          UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
+          for I in 9781404116719 9781404121058; do
+          echo "== $I"
+          echo "GB $(curl -s "https://www.googleapis.com/books/v1/volumes?q=isbn:$I" | tr -d '\n' | head -c 300)"
+          echo "GR $(curl -sL -A "$UA" "https://www.goodreads.com/search?q=$I" | grep -o '<meta property="og:title" content="[^"]*"\|<title>[^<]*' | head -2 | tr '\n' ' ')"
+          echo "BWB $(curl -sL -A "$UA" "https://www.betterworldbooks.com/product/detail/x-$I" | grep -o '<title>[^<]*' | head -1)"
+          echo "TB $(curl -sL -A "$UA" "https://www.thriftbooks.com/browse/?b.search=$I" | grep -o '<title>[^<]*\|AllEditionsItem-tileTitle[^<]*<[^<]*' | head -2 | tr '\n' ' ')"
+          echo "CBD $(curl -sL -A "$UA" "https://www.christianbook.com/apps/search?Ntt=$I&Ntk=keywords" | grep -o 'class="CBD-ProductDetailTitle[^>]*>[^<]*\|data-title="[^"]*"\|<h3[^>]*>[^<]*' | head -3 | tr '\n' ' ')"
+          echo "ABE $(curl -sL -A "$UA" "https://www.abebooks.com/servlet/SearchResults?isbn=$I" | grep -o 'itemprop="name"[^>]*>[^<]*\|data-cy="listing-title"[^>]*>[^<]*\|<title>[^<]*' | head -3 | tr '\n' ' ')"
+          echo "BIB $(curl -sL -A "$UA" "https://www.biblio.com/$I" | grep -o '<title>[^<]*' | head -1)"
+          echo "BN $(curl -sL -A "$UA" "https://www.barnesandnoble.com/s/$I" | grep -o '<title>[^<]*' | head -1)"
+          echo "WOR $(curl -sL "https://www.worldcat.org/isbn/$I" -A "$UA" | grep -o '<title>[^<]*' | head -1)"
+          echo "OLW $(curl -s "https://openlibrary.org/api/books?bibkeys=ISBN:$I&format=json&jscmd=data" | head -c 200)"
+          echo "AMZ $(curl -sL -A "$UA" -H 'Accept-Language: en-US' "https://www.amazon.com/dp/$(python3 -c "i='$I';d=i[3:12];s=sum((10-k)*int(c) for k,c in enumerate(d));c=(11-s%11)%11;print(d+('X' if c==10 else str(c)))")" | grep -o '<title>[^<]*\|id="productTitle"[^>]*>[^<]*' | head -2 | tr '\n' ' ')"
+          done
