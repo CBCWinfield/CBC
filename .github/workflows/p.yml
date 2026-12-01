@@ -1,0 +1,27 @@
+name: p
+on: { push: { branches: [isbn-near] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          cat > n.js <<'JS'
+          const base='978140412105';
+          const chk=d=>{let s=0;for(let i=0;i<12;i++)s+=+d[i]*(i%2?3:1);return d+((10-s%10)%10)};
+          const c=new Set();
+          for(let i=3;i<12;i++)for(let v=0;v<10;v++){const d=base.slice(0,i)+v+base.slice(i+1);c.add(chk(d));}
+          const full='9781404121058';
+          for(let i=3;i<12;i++){const a=full.split('');[a[i],a[i+1]]=[a[i+1],a[i]];const d=a.join('');c.add(chk(d.slice(0,12)));}
+          c.delete(full);
+          const list=[...c];console.log('candidates',list.length);
+          (async()=>{
+            const H={headers:{'User-Agent':'CBC-Library/1.0'}};
+            for(let k=0;k<list.length;k+=40){const keys=list.slice(k,k+40).map(x=>'ISBN:'+x).join(',');
+              const j=await (await fetch('https://openlibrary.org/api/books?bibkeys='+keys+'&format=json&jscmd=data',H)).json();
+              for(const [key,v] of Object.entries(j)) console.log('HIT',key,'|',v.title,'|',(v.authors||[]).map(a=>a.name).join(', '),'|',(v.publishers||[]).map(p=>p.name).join(', '),'|',v.publish_date);}
+            for(const x of list){const t=await (await fetch('https://lx2.loc.gov/sru/lcdb?operation=searchRetrieve&version=1.1&query=bath.isbn%3D'+x+'&maximumRecords=1&recordSchema=mods',H)).text();const m=t.match(/<title>([^<]+)<\/title>/);if(m)console.log('LOC',x,'|',m[1]);}
+          })();
+          JS
+          node n.js
