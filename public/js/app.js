@@ -284,8 +284,8 @@
 
     // Fill in from ISBN: empty boxes, and boxes still holding what an earlier lookup put there, get the details found.
     // A box someone typed in is kept, with a button to use what was found instead.
-    var FILL = ['title', 'subtitle', 'author', 'series', 'publisher', 'published_year', 'pages', 'description', 'tags'];
-    var NAMES = { title: 'title', subtitle: 'subtitle', author: 'writer', series: 'series', publisher: 'publisher', published_year: 'year', pages: 'pages', description: 'description', tags: 'tags' };
+    var FILL = ['title', 'subtitle', 'short_description', 'author', 'series', 'detail_illustrator', 'detail_reading_level', 'publisher', 'published_year', 'pages', 'description', 'tags'];
+    var NAMES = { title: 'title', subtitle: 'subtitle', short_description: 'short description', detail_illustrator: 'illustrator', detail_reading_level: 'reading level', author: 'writer', series: 'series', publisher: 'publisher', published_year: 'year', pages: 'pages', description: 'description', tags: 'tags' };
     var lastFill = {};
     var listWords = function (keys) {
       var w = keys.map(function (k) { return NAMES[k]; });

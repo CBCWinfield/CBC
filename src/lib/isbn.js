@@ -70,8 +70,9 @@ async function fromOpenLibrary(isbn13, get) {
   if (!d) return null;
   const isbn = key;
   let description = '';
+  let ed = null;
   try {
-    const ed = await get(`https://openlibrary.org/isbn/${isbn}.json`);
+    ed = await get(`https://openlibrary.org/isbn/${isbn}.json`);
     description = textOf(ed && ed.description);
     if (!description && ed && ed.works && ed.works[0]) {
       const work = await get(`https://openlibrary.org${ed.works[0].key}.json`);
@@ -87,9 +88,24 @@ async function fromOpenLibrary(isbn13, get) {
     year: yearOf(d.publish_date),
     pages: Number(d.number_of_pages) || Number((String(d.pagination || '').match(/(\d{2,5})\s*p/) || [])[1]) || null,
     description,
-    subjects: (d.subjects || []).map((x) => x.name || x).filter(Boolean),
+    subjects: [...new Set([...(d.subjects || []).map((x) => x.name || x), ...((ed && ed.subjects) || [])].filter(Boolean))],
     cover: d.cover ? `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg` : '',
+    // the edition record: its series ("Manga Bible ; 1"), and who illustrated it ("Kozumi Shinozawa (Illustrator)")
+    series: ((ed && ed.series) || []).map((x) => String(x).replace(/\s*;\s*[\w.\s]*\d[\w.]*\s*$/, '').replace(/\.$/, '').trim()).filter(Boolean)[0] || '',
+    illustrators: illustratorsOf([...((ed && ed.contributions) || []), (ed && ed.by_statement) || '', (d.by_statement) || '']),
   };
+}
+// "Kozumi Shinozawa (Illustrator)", "illustrated by Tim Jonke" → names
+function illustratorsOf(list) {
+  const out = [];
+  for (const x of list) {
+    const t = String(x || '');
+    let m = t.match(/^(.+?)\s*\((illustrator|illustrations|ill\.)\)\s*$/i);
+    if (m) { out.push(m[1].trim()); continue; }
+    m = t.match(/illustrat(?:ed|ions)\s+by\s+([^;.\[\]]+)/i);
+    if (m) m[1].split(/,\s*|\s+and\s+|\s*&\s*/).forEach((n) => n.trim() && out.push(n.trim()));
+  }
+  return [...new Set(out)];
 }
 const textOf = (x) => (typeof x === 'string' ? x : x && x.value ? String(x.value) : '');
 const yearOf = (s) => { const y = (String(s || '').match(/\b(1[5-9]\d\d|20\d\d)\b/) || [])[1]; return y ? Number(y) : null; };
@@ -132,6 +148,12 @@ async function fromLoc(isbn13, getT = getText) {
       description: one(/<abstract[^>]*>([\s\S]*?)<\/abstract>/),
       subjects: [...new Set([...mods.matchAll(/<topic>([\s\S]*?)<\/topic>/g)].map((m) => xmlText(m[1]).replace(/\.$/, '')).filter(Boolean))],
       cover: '',
+      series: xmlText(((mods.match(/<relatedItem[^>]*type="series"[^>]*>[\s\S]*?<title>([\s\S]*?)<\/title>/) || [])[1]) || '').replace(/\s*;\s*[^;]*\d[^;]*$/, '').replace(/[.;,]\s*$/, ''),
+      illustrators: [...mods.matchAll(/<name[^>]*type="personal"[^>]*>([\s\S]*?)<\/name>/g)]
+        .filter((m) => /<roleTerm[^>]*>\s*(illustrator|ill\.)\s*<\/roleTerm>/i.test(m[1]))
+        .map((m) => xmlText(((m[1].match(/<namePart(?![^>]*type="date")[^>]*>([\s\S]*?)<\/namePart>/) || [])[1]) || '').replace(/,\s*$/, '').replace(/^([^,]+),\s*(.+)$/, '$2 $1').trim())
+        .filter(Boolean),
+      audience: one(/<targetAudience[^>]*>([\s\S]*?)<\/targetAudience>/),
     };
   }
   return null;
@@ -248,7 +270,7 @@ const NOT_TAGS = /accessible|protected|lending|in library|overdrive|nyt:|^\d|lar
 function audiencesFrom(gb, subjects) {
   // Google's subjects are the publishers' own (BISAC); Open Library's are a mix, so they count only without Google's
   const list = gb && gb.categories && gb.categories.length ? gb.categories : subjects;
-  if (list.some((s) => /young adult/i.test(s))) return ['Youth'];
+  if (list.some((s) => /young adult|^teen\b|teen (fiction|nonfiction|manga)|youth (fiction|nonfiction)|adolescen/i.test(s))) return ['Youth'];
   if (list.some((s) => /juvenile|children'?s (stories|literature|books)|picture books|board books/i.test(s))) return ['Children'];
   return [];
 }
@@ -266,7 +288,8 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
   let ol = olFound || loc;
   if (olFound && loc) {
     ol = { ...olFound };
-    for (const k of ['subtitle', 'publisher', 'year', 'pages', 'description']) if (!ol[k] && loc[k]) ol[k] = loc[k];
+    for (const k of ['subtitle', 'publisher', 'year', 'pages', 'description', 'series', 'audience']) if (!ol[k] && loc[k]) ol[k] = loc[k];
+    if (!(ol.illustrators || []).length) ol.illustrators = loc.illustrators;
     if (!ol.authors.length) ol.authors = loc.authors;
     ol.subjects = [...new Set([...(ol.subjects || []), ...(loc.subjects || [])])];
   }
@@ -284,7 +307,7 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
   const sp = splitSeries(title);
   title = sp.title;
   // Google often leaves the series off the title while Open Library has it in brackets
-  let series = sp.series || (ol && ol.title ? splitSeries(tidyTitle(ol.title)).series : '') || '';
+  let series = sp.series || (ol && ol.title ? splitSeries(tidyTitle(ol.title)).series : '') || (ol && ol.series) || '';
   if (!series && subtitle) {
     const s2 = splitSeries(`x (${subtitle.replace(/^\(|\)$/g, '')})`);
     if (s2.series) { series = s2.series; subtitle = ''; }
@@ -298,7 +321,12 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
   const gbDesc = gb ? gb.description : '';
   // the publisher's description unless it's only a line and Open Library has a real one
   const description = (gbDesc && !(gbDesc.length < 80 && olDesc.length > 200) ? gbDesc : olDesc || gbDesc).slice(0, 4000);
-  const audiences = audiencesFrom(gb, ol ? ol.subjects : []);
+  const audiences = audiencesFrom(gb, ol ? [...ol.subjects, ol.audience || ''] : []);
+  // Reading Level: only what the catalogs say about the readers (a teen or children's book), never a guessed grade
+  const readingLevel = audiences[0] === 'Youth' ? 'Teens (12 and up)' : audiences[0] === 'Children' ? 'Children' : '';
+  // Short description: the description's first sentence, when it's short enough to sit under the title
+  const firstSentence = (String(description).replace(/[*_]/g, '').match(/^[\s\S]{20,160}?[.!?](?=\s|$)/) || [])[0] || '';
+  const illustrators = (ol && ol.illustrators) || [];
   const tags = [...new Set(subjects.filter((x) => x.length < 30 && !/,/.test(x) && !NOT_TAGS.test(x)).map((x) => x.toLowerCase()))].slice(0, 6).join(', ');
 
   return {
@@ -306,6 +334,9 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
     title,
     subtitle,
     series,
+    short_description: firstSentence.trim(),
+    detail_illustrator: illustrators.join(', '),
+    detail_reading_level: readingLevel,
     author: authors.join(', '),
     publisher: tidyPublisher(pick(gb && gb.publisher, ol && ol.publisher)),
     // this exact edition's year and pages, from Open Library's record of it when there is one

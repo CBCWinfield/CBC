@@ -28,15 +28,27 @@ app.use(async (req, res, next) => {
   if (req.path === '/healthz') return res.type('text/plain').send('ok');
   // The book lookup, proven live without signing in (1 Dec 2026): looks up a known book (The Purpose Driven Life) at
   // most every 10 minutes and says whether it came back, from which catalogs, and how long it took.
+  // ?isbn= checks another book (each remembered 10 minutes; at most 30 different books an hour)
   if (req.path === '/healthz/isbn') {
+    const lib = require('./lib/isbn');
+    const want = lib.validIsbn(req.query && req.query.isbn) || '9780310205715';
     const now = Date.now();
-    if (!app.isbnProbe || now - app.isbnProbe.at > 10 * 60 * 1000) {
+    app.isbnProbes = app.isbnProbes || new Map();
+    for (const [k, v] of app.isbnProbes) if (now - v.at > 60 * 60 * 1000) app.isbnProbes.delete(k);
+    let p = app.isbnProbes.get(want);
+    if (!p || now - p.at > 10 * 60 * 1000) {
+      if (!p && app.isbnProbes.size >= 30) return res.status(429).json({ ok: null, note: 'Too many different books checked this hour.' });
       const t0 = Date.now();
       let r;
-      try { r = await require('./lib/isbn').lookup('9780310205715'); } catch (e) { r = { error: e.message }; }
-      app.isbnProbe = { at: now, ok: !!(r && r.title && !r.error), title: r && r.title, author: r && r.author, sources: r && r.sources, error: r && r.error, ms: Date.now() - t0 };
+      try { r = await lib.lookup(want); } catch (e) { r = { error: e.message }; }
+      p = { at: now, ok: !!(r && r.title && !r.error), ms: Date.now() - t0, found: r };
+      app.isbnProbes.set(want, p);
     }
-    return res.json({ ...app.isbnProbe, checked: new Date(app.isbnProbe.at).toISOString() });
+    const r = p.found || {};
+    return res.json({ ok: p.ok, isbn: want, checked: new Date(p.at).toISOString(), ms: p.ms, sources: r.sources, error: r.error,
+      fills: { title: r.title, subtitle: r.subtitle, short_description: r.short_description, author: r.author, series: r.series,
+        illustrator: r.detail_illustrator, reading_level: r.detail_reading_level, publisher: r.publisher, year: r.published_year,
+        pages: r.pages, description: (r.description || '').slice(0, 200), cover: r.cover_url } });
   }
   if (req.path === '/healthz/site-check') { const r = require('./site-check-job').last(); return res.json(r ? { ok: !r.problems.length, ...r } : { ok: null, note: 'No check yet since the last restart; it runs each morning after 7.' }); }
   await next();
