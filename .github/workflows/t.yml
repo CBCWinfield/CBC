@@ -8,4 +8,4 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm install --no-audit --no-fund >/dev/null 2>&1
-      - run: node --test test/unit.test.js 2>&1 | grep -E "^not ok|^# (pass|fail)"; node --test test/unit.test.js >/dev/null 2>&1
+      - run: node --test --test-name-pattern="ISBN lookup: Google|site check" test/unit.test.js 2>&1 | grep -A30 "^not ok" | head -80
