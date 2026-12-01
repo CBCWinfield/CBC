@@ -300,6 +300,18 @@ function bookForm({ csrf, book = {}, errors = {}, categoryPaths = [], history = 
   <form method="post" action="${isNew ? '/admin/books' : `/admin/books/${book.id}`}" class="book-form wp-layout" id="book-form">
     ${P.csrfField(csrf)}
     <div class="wp-main">
+      <section class="box isbn-first">
+        <h2 class="box-head">Start with the ISBN</h2>
+        <div class="box-body">
+          <div class="isbn-row">
+            ${f('isbn', 'ISBN', { inputmode: 'numeric', hint: 'On the back cover above the barcode, 10 or 13 digits. Type it, scan it, or use a barcode scanner, then fill in the rest.' })}
+            <button type="button" class="btn btn-quiet" id="isbn-lookup">Fill in from ISBN</button>
+            <button type="button" class="btn btn-quiet" id="isbn-scan" hidden>Scan the barcode</button>
+          </div>
+          <script src="/js/scan-ean.js?v=1" defer></script>
+          <p class="small muted" id="isbn-status" role="status"></p>
+        </div>
+      </section>
       <div class="field title-field">
         <label for="b-title">Title</label>
         <input id="b-title" name="title" value="${val('title')}" required placeholder="Book title" class="input-title">
@@ -336,14 +348,6 @@ function bookForm({ csrf, book = {}, errors = {}, categoryPaths = [], history = 
             ${f('copies_total', 'Stock (copies)', { type: 'number', min: 0, req: true, cls: 'short' })}
             ${f('shelf_location', 'Shelf location', { hint: 'Optional, e.g. B-3' })}
           </div>
-          <div class="isbn-row">
-            ${f('isbn', 'ISBN', { inputmode: 'numeric', hint: 'On the back cover above the barcode, 10 or 13 digits. Type it, scan it, or use a barcode scanner, then fill in the rest.' })}
-            <button type="button" class="btn btn-quiet" id="isbn-lookup">Fill in from ISBN</button>
-            <button type="button" class="btn btn-quiet" id="isbn-scan" hidden>Scan the barcode</button>
-          </div>
-          <script src="/js/scan-ean.js?v=1" defer></script>
-          <p class="small muted" id="isbn-status" role="status"></p>
-
           <h3 class="box-sub">Attributes</h3>
           <div class="row">
             ${f('author', 'Writer', { hint: 'Separate several with commas.' })}
