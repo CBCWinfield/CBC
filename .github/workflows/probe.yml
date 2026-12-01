@@ -5,17 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
-          for I in 9781404116719 9781593287726; do
-            echo "== $I"
-            echo "EBAY $(curl -sL -A "$UA" -H 'Accept-Language: en-US' "https://www.ebay.com/sch/i.html?_nkw=$I" | grep -o 'class="s-item__title"[^>]*>\(<[^>]*>\)*[^<]*\|s-card__title[^>]*>\(<[^>]*>\)*[^<]*' | sed 's/<[^>]*>//g;s/.*>//' | head -4 | tr '\n' '|')"
-            echo "EBAYT $(curl -sL -A "$UA" "https://www.ebay.com/sch/i.html?_nkw=$I" | grep -o '<title>[^<]*')"
-            echo "BSHOP $(curl -sL -A "$UA" "https://bookshop.org/book/$I" | grep -o '<title>[^<]*\|og:title" content="[^"]*' | head -2 | tr '\n' '|')"
-            echo "BAM $(curl -sL -A "$UA" "https://www.booksamillion.com/p/$I" | grep -o '<title>[^<]*' | head -1)"
-            echo "ALIB $(curl -sL -A "$UA" "https://www.alibris.com/booksearch?mtype=B&keyword=$I" | grep -o '<title>[^<]*\|itemprop="name"[^>]*>[^<]*' | head -3 | tr '\n' '|')"
-            echo "HPB $(curl -sL -A "$UA" "https://www.hpb.com/search?q=$I" | grep -o '<title>[^<]*' | head -1)"
-            echo "ABE $(curl -sL -A "$UA" "https://www.abebooks.com/servlet/SearchResults?kn=$I" | grep -o 'data-cy="listing-title"[^>]*>[^<]*\|<h2[^>]*>[^<]*\|title-and-author[^<]*<[^<]*' | head -3 | tr '\n' '|')"
-            echo "WOB $(curl -sL -A "$UA" "https://www.wob.com/en-us/books/isbn/$I" | grep -o '<title>[^<]*' | head -1)"
-            echo "BWBAPI $(curl -sL -A "$UA" "https://products.betterworldbooks.com/service.aspx?ItemId=$I" | head -c 200)"
-            echo "OPENBD $(curl -s "https://api.openbd.jp/v1/get?isbn=$I" | head -c 120)"
+          for I in 9781404116719 9781593287726 9781404121058; do
+            echo "R $I $(curl -s --max-time 60 "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I" | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin); f=d.get('fills',{})
+          print('OK' if d.get('ok') else 'NONE', '|', f.get('title'), '|', f.get('subtitle'), '|', f.get('author'), '|', f.get('publisher'), '|', f.get('published_year'), '|', d.get('sources'), '|', d.get('checked'), '|', (d.get('error') or '')[:80])")"
           done
