@@ -32,7 +32,7 @@ function layout({ title, user, csrf, flash = [], body, tab, event, bare = false,
   if (D.isTeam(user)) more.push(['/checkin/training', user.checkinLocked ? 'Training (to do)' : 'Training', 'training']);
   if (D.can(user, 'leader')) more.push(['/checkin/events', 'Events', 'events']);
   if (user) more.push(['/checkin/policies', 'Policies', 'policies']);
-  if (D.can(user, 'coadmin')) more.push(['/checkin/reports', 'Reports', 'reports'], ['/checkin/staff', 'Team', 'staff'], ['/checkin/automations', 'Automations', 'automations']);
+  if (D.can(user, 'coadmin')) more.push(['/checkin/count', 'Head count', 'count'], ['/checkin/reports', 'Reports', 'reports'], ['/checkin/staff', 'Team', 'staff'], ['/checkin/automations', 'Automations', 'automations']);
   if (user) more.push(['/checkin/family', 'My family', 'family'], ['/checkin/settings', 'Settings', 'settings'], ['/checkin/install', 'Get the app', 'install']);
   return html`<!doctype html>
 <html lang="en">
@@ -56,7 +56,7 @@ ${Share.tags(tab === 'prayer'
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Lora:ital,wght@0,400;0,500;1,400;1,500&family=Montserrat:wght@500;600;700&display=swap">
 <link rel="stylesheet" href="/css/style.css?v=9">
-<link rel="stylesheet" href="/css/checkin.css?v=19">
+<link rel="stylesheet" href="/css/checkin.css?v=20">
 <script src="/js/app.js?v=9" defer></script>
 <script src="/js/checkin.js?v=8" defer></script>
 </head>

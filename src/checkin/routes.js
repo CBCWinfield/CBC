@@ -1374,6 +1374,7 @@ module.exports = (app) => {
   social.routes(app, { render, needLogin, needRole, currentEvent });
   // Training, required policies, incident reports and the admin dashboard.
   safety.routes(app, { render, needLogin, needRole, currentEvent });
+  require('./headcount').routes(app, { render, needRole, currentEvent });
   // Group messages.
   community.routes(app, { render, needLogin, needRole, currentEvent });
   // The Prayer Wall.
