@@ -201,8 +201,8 @@ async function askModel(m, key, ask, post) {
   try {
     // Long thinking made the searches run past 80 seconds (1 Dec 2026); a short think is plenty to read a listing.
     // A model that doesn't take the setting is asked again without it.
-    r = await post(url, body({ thinkingLevel: 'low' }));
-    if (r && r.error && r.error.code === 400) r = await post(url, body({ thinkingBudget: 512 }));
+    r = await post(url, body({ thinkingLevel: 'minimal' }));
+    if (r && r.error && r.error.code === 400) r = await post(url, body({ thinkingBudget: 0 }));
     if (r && r.error && r.error.code === 400) r = await post(url, body(null));
   } catch (e) { return { m, note: `${m}: ${String((e && e.message) || e).slice(0, 120)}` }; }
   if (!r || r.error) return { m, note: `${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 120)}` : 'no answer'}` };
@@ -227,7 +227,7 @@ async function fromWeb(isbn13, post = postJson) {
     'If no listing shows this exact ISBN, answer {"found":false}. Never guess.';
   // Google retires model names (gemini-2.5-flash refused new keys on 1 Dec 2026). All are asked at once: one search
   // can take over a minute (the Michael Youssef book ran out of time on 1 Dec 2026), and the first good answer wins.
-  const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean))];
+  const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean))];
   const usable = (a) => {
     const j = a && a.j;
     if (!j || !j.found || !j.title) return false;
@@ -395,16 +395,22 @@ function audiencesFrom(gb, subjects) {
   return [];
 }
 
+const webCache = new Map();
 async function lookup(raw, { get = getJson, getT = getText, google = null } = {}) {
   const typed = validIsbn(raw);
   if (!typed) return { error: isbnProblem(raw) };
   const isbn = to13(typed);
   const safe = (p) => p.catch(() => null);
+  // Everything starts at once (faster, 1 Dec 2026): the catalogs, the Library of Congress, and the web search, which
+  // is only waited for when no catalog has the book. A web answer is remembered a day, so a second copy is instant.
+  const webP = webCache.has(isbn) && Date.now() - webCache.get(isbn).at < 24 * 3600 * 1000 ? Promise.resolve(webCache.get(isbn).r)
+    : safe(fromWeb(isbn)).then((r) => { if (r && r.title) { webCache.set(isbn, { at: Date.now(), r }); if (webCache.size > 500) webCache.delete(webCache.keys().next().value); } return r; });
+  const locP = safe(fromLoc(isbn, getT));
   const [olFound, gb] = await Promise.all([safe(fromOpenLibrary(isbn, get)), safe(fromGoogle(isbn, get, google))]);
   // nothing from Open Library: the Library of Congress fills the same place
   // the Library of Congress: the whole record when Open Library has none, else whatever Open Library left blank
   // (Open Library often has no summary or page count; Google, which had them, no longer answers without a key)
-  const loc = await safe(fromLoc(isbn, getT));
+  const loc = await locP;
   let ol = olFound || loc;
   if (olFound && loc) {
     ol = { ...olFound };
@@ -415,7 +421,7 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
   }
   if (!ol && !gb) {
     // Last: a Google search through Gemini (free key, GEMINI_API_KEY), for books no database lists but stores do.
-    const web = await safe(fromWeb(isbn));
+    const web = await webP;
     if (web && web.title) {
       const d = web.description || '';
       return {
