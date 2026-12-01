@@ -4,17 +4,12 @@ jobs:
   t:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: main, fetch-depth: 5 }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - run: |
-          g(){ for k in 1 2 3; do r=$(curl -s "https://www.googleapis.com/books/v1/volumes?$1"); echo "$r" | grep -q '"code": 429' || break; sleep 5; done; echo "$r" | python3 -c "
-          import sys,json
-          d=json.load(sys.stdin)
-          if 'error' in d: print('ERR',d['error']['code']);sys.exit()
-          print('total',d.get('totalItems'))
-          for it in d.get('items',[])[:5]:
-            v=it['volumeInfo'];print(' -',v.get('title'),'|',v.get('subtitle'),'|',v.get('authors'),'|',v.get('publisher'),'|',[x['identifier'] for x in v.get('industryIdentifiers',[])])"; }
-          echo "Q1 isbn13"; g "q=isbn:9781404116719"
-          echo "Q2 isbn10"; g "q=isbn:1404116710"
-          echo "Q3 plain"; g "q=9781404116719"
-          echo "Q4 title"; g "q=intitle:%22God%27s+Love+for+You%22+inauthor:graham"
-          echo "Q5 hope"; g "q=intitle:%22Hope+and+Encouragement+for+Life%22"
-          echo "Q6 other"; g "q=isbn:9781404121058"; g "q=9781404121058"
+          npm install --no-audit --no-fund >/dev/null 2>&1
+          echo "=== MAIN"; node --test test/unit.test.js 2>&1 | grep -E "^not ok|^# (pass|fail)" 
+          node --test test/unit.test.js 2>&1 | grep -B2 -A25 "^not ok" | grep -E "not ok|error:|expected|actual|message" | head -30
+          git checkout -q HEAD~1; echo "=== BEFORE"; node --test test/unit.test.js 2>&1 | grep -E "^not ok|^# (pass|fail)"
