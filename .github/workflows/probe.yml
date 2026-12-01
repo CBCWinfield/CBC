@@ -5,8 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for I in 9781404116719 9781593287726 9781404121058; do
-            echo "R $I $(curl -s --max-time 60 "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I" | python3 -c "
+          for I in 978-1-4041-1671-9 978-1-59328-772-6; do
+            echo "R $I $(curl -s -w "" --max-time 90 "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I" | python3 -c "
           import sys,json
           d=json.load(sys.stdin); f=d.get('fills',{})
           print('OK' if d.get('ok') else 'NONE', '|', f.get('title'), '|', f.get('subtitle'), '|', f.get('author'), '|', f.get('publisher'), '|', f.get('published_year'), '|', d.get('sources'), '|', d.get('checked'), '|', (d.get('error') or '')[:80])")"
