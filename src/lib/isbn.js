@@ -185,24 +185,20 @@ async function fromGoogle(isbn, get, given) {
   const want = new Set([isbn, to13(isbn), to10(isbn)].filter(Boolean));
   const ids = (it) => ((it.volumeInfo && it.volumeInfo.industryIdentifiers) || []).map((x) => clean(x.identifier));
   const isbnIds = (it) => ids(it).filter((x) => /^(97[89])?\d{9}[\dX]$/.test(x));
-  // Some books Google knows are filed without that ISBN in their record (Billy Graham's "God's Love for You",
-  // 978-1-4041-1671-9, 1 Dec 2026), so after isbn: with both forms, the bare number is searched too: Google reads the
-  // copyright page, where the number is printed. A volume found that way counts only if it lists no other ISBN.
-  const pick = (list, loose) => {
+  // Only a volume that lists this ISBN (13 or 10 digits) counts. A search for the bare number was tried on 1 Dec 2026
+  // and taken out the same hour: for a book Google doesn't list, it finds old scanned reports whose pages happen to
+  // contain those digits (the Billy Graham ISBN came back as "Monthly Air Force List").
+  const pick = (list) => {
     const items = (list && list.items) || [];
-    return (
-      items.find((it) => ids(it).some((x) => want.has(x))) ||
-      (loose ? items.find((it) => !isbnIds(it).length) : null) ||
-      (items.length === 1 && !isbnIds(items[0]).length ? items[0] : null)
-    );
+    return items.find((it) => ids(it).some((x) => want.has(x))) || (items.length === 1 && !isbnIds(items[0]).length ? items[0] : null);
   };
-  let item = given && Array.isArray(given.items) ? pick(given, false) : null;
-  const tries = [`isbn:${to13(isbn)}`, to10(isbn) && `isbn:${to10(isbn)}`, to13(isbn), to10(isbn)].filter(Boolean);
+  let item = given && Array.isArray(given.items) ? pick(given) : null;
+  const tries = [`isbn:${to13(isbn)}`, to10(isbn) && `isbn:${to10(isbn)}`].filter(Boolean);
   for (let i = 0; !item && i < tries.length; i++) {
     if (i === 0 && given && Array.isArray(given.items)) continue; // the browser already asked this one
     let list = null;
     try { list = await get(`https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(tries[i])}&maxResults=5${key}`); } catch { list = null; }
-    item = pick(list, i >= 2);
+    item = pick(list);
   }
   if (!item) return null;
   let v = item.volumeInfo || {};
