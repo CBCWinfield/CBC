@@ -5,9 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 100
+          for k in $(seq 1 40); do r=$(curl -s https://heartturn-accounts.onrender.com/academy/health); echo "$r" | grep -q '"ok":true' && break; sleep 10; done
+          echo "HEALTH $r"
+          echo "NOAUTH $(curl -s -X POST -H 'Content-Type: application/json' -d '{"course":"BIB 101","kind":"final"}' https://heartturn-accounts.onrender.com/academy/start)"
           S=https://www.heartturnglobal.org
-          for d in BIB THE HIS SPF EVM APO ETH PAS PRE GRK HEB DIV PRT MIN; do echo "BANK $d $(curl -s "$S/berean-bible-academy/exams/$d.js?x=$RANDOM" | grep -o '"[A-Z]\{3\} [0-9]\{3\}"' | sort -u | wc -l)"; done
-          V=$(curl -s "$S/berean-bible-academy/?x=$RANDOM" | grep -o 'seminary.js?v=[a-z0-9]*' | head -1)
-          echo "ENGINE $V quiz=$(curl -s "$S/berean-bible-academy/$V" | grep -c 'QUIZ_N = 6') practice=$(curl -s "$S/berean-bible-academy/$V" | grep -c 'PRACTICE_N')"
-          echo "HOME hx=$(curl -s "$S/?x=$RANDOM" | grep -c 'class="hx"')"
+          echo "SRC $(curl -s -o /dev/null -w '%{http_code}' $S/_build/exams/BIB.txt)"
+          echo "PUBANS $(curl -s "$S/berean-bible-academy/exams/BIB.js?x=$RANDOM" | grep -o '"Genesis 1:26-31"\]' | head -1) $(curl -s "$S/berean-bible-academy/exams/BIB.js?x=$RANDOM" | grep -o ',-1,"Genesis 1:26-31"' | head -1)"
