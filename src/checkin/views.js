@@ -32,7 +32,7 @@ function layout({ title, user, csrf, flash = [], body, tab, event, bare = false,
   if (D.isTeam(user)) more.push(['/checkin/training', user.checkinLocked ? 'Training (to do)' : 'Training', 'training']);
   if (D.can(user, 'leader')) more.push(['/checkin/events', 'Events', 'events']);
   if (user) more.push(['/checkin/policies', 'Policies', 'policies']);
-  if (D.can(user, 'coadmin')) more.push(['/checkin/count', 'Head count', 'count'], ['/checkin/reports', 'Reports', 'reports'], ['/checkin/staff', 'Team', 'staff'], ['/checkin/automations', 'Automations', 'automations']);
+  if (D.can(user, 'coadmin')) more.push(['/checkin/count', 'Head count', 'count'], ['/checkin/attendance', 'Attendance', 'attendance'], ['/checkin/reports', 'Reports', 'reports'], ['/checkin/staff', 'Team', 'staff'], ['/checkin/automations', 'Automations', 'automations']);
   if (user) more.push(['/checkin/family', 'My family', 'family'], ['/checkin/settings', 'Settings', 'settings'], ['/checkin/install', 'Get the app', 'install']);
   return html`<!doctype html>
 <html lang="en">

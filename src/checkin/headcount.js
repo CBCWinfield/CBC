@@ -150,7 +150,7 @@ function routes(app, { render, needRole, currentEvent }) {
         </form>
       </div></section>
     </div>
-    <section class="box"><h2 class="box-head">Recent counts</h2><div class="box-body">${history(await recent(30), '/checkin/count')}</div></section>
+    <section class="box"><h2 class="box-head">Recent counts <a class="small" href="/checkin/attendance">All weeks and spreadsheet →</a></h2><div class="box-body">${history(await recent(30), '/checkin/count')}</div></section>
     <script src="/js/count.js?v=1" defer></script>`;
     render(req, res, body, { title: 'Head count', tab: 'count' });
   });
@@ -170,6 +170,76 @@ function routes(app, { render, needRole, currentEvent }) {
     await db.query('INSERT INTO settings (key, value) VALUES ($1, $2::jsonb) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [PIN_KEY, JSON.stringify(hash)]);
     security.flash(req, 'success', 'PIN saved. Give it to whoever does the counting.');
     res.redirect('/checkin/count');
+  });
+
+  // ---- every week's attendance, kept for good, with a spreadsheet download
+  const weeksOf = (rows) => {
+    // a week runs Sunday to Saturday, so a Sunday and the Wednesday after it share a row
+    const m = new Map();
+    for (const r of rows) {
+      const k = keyOf(r.count_date);
+      let wk = k;
+      while (t.weekdayOfKey(wk) !== 7) wk = t.addDaysKey(wk, -1);
+      if (!m.has(wk)) m.set(wk, { week: wk, sunday: null, wednesday: null });
+      m.get(wk)[r.service] = r;
+    }
+    return [...m.values()].sort((x, y) => (x.week < y.week ? 1 : -1));
+  };
+  async function rangeRows(q) {
+    const from = isKey(q.from) ? q.from : null,
+      to = isKey(q.to) ? q.to : null;
+    return db.many(
+      `SELECT * FROM head_counts WHERE ($1::date IS NULL OR count_date >= $1) AND ($2::date IS NULL OR count_date <= $2) ORDER BY count_date DESC, service`,
+      [from, to]
+    );
+  }
+  app.get('/checkin/attendance', needRole('coadmin'), async (req, res) => {
+    req.ciEvent = await currentEvent(req);
+    const from = isKey(req.query.from) ? req.query.from : '',
+      to = isKey(req.query.to) ? req.query.to : '';
+    const weeks = weeksOf(await rangeRows(req.query));
+    const v = (r, f) => (r && r[f] != null ? r[f] : '');
+    const tot = (r) => (r ? totalOf(r) : '');
+    const avg = (svc) => {
+      const r = weeks.map((w) => w[svc]).filter(Boolean);
+      return r.length ? Math.round(r.reduce((s, x) => s + totalOf(x), 0) / r.length) : '—';
+    };
+    const qs = new URLSearchParams({ from, to }).toString();
+    const body = html`
+    <div class="ci-section-head"><div><h1>Attendance</h1><p class="muted">Every week's head count, Sunday and Wednesday, kept for good.</p></div>
+      <div class="ci-family-tools"><a class="btn btn-small" href="/checkin/attendance.csv?${qs}">Download spreadsheet (CSV)</a><a class="btn btn-quiet btn-small" href="/checkin/count">Enter a count</a></div></div>
+    <form class="filters" method="get" action="/checkin/attendance">
+      <div class="field"><label for="a-from">From</label><input id="a-from" type="date" name="from" value="${from}"></div>
+      <div class="field"><label for="a-to">To</label><input id="a-to" type="date" name="to" value="${to}"></div>
+      <button class="btn btn-quiet" type="submit">Show</button>
+    </form>
+    <div class="ci-stats">
+      <div class="ci-stat"><span>Weeks</span><strong>${weeks.length}</strong><small>with a count</small></div>
+      <div class="ci-stat"><span>Sunday average</span><strong>${avg('sunday')}</strong><small>adults and kids</small></div>
+      <div class="ci-stat"><span>Wednesday average</span><strong>${avg('wednesday')}</strong><small>everyone counted</small></div>
+    </div>
+    ${weeks.length
+      ? html`<div class="table-wrap"><table class="table ci-report hc-table"><thead>
+          <tr><th rowspan="2">Week of</th><th colspan="3">Sunday</th><th colspan="5">Wednesday</th><th rowspan="2">Week total</th></tr>
+          <tr><th>Adults</th><th>Kids</th><th>Total</th><th>Adults</th><th>Kids</th><th>Teens</th><th>Infants and toddlers</th><th>Total</th></tr></thead><tbody>
+          ${weeks.map((w) => html`<tr><td>${niceDate(w.week)}</td>
+            <td>${v(w.sunday, 'adults')}</td><td>${v(w.sunday, 'kids')}</td><td><strong>${tot(w.sunday)}</strong></td>
+            <td>${v(w.wednesday, 'adults')}</td><td>${v(w.wednesday, 'kids')}</td><td>${v(w.wednesday, 'teens')}</td><td>${v(w.wednesday, 'little')}</td><td><strong>${tot(w.wednesday)}</strong></td>
+            <td><strong>${(w.sunday ? totalOf(w.sunday) : 0) + (w.wednesday ? totalOf(w.wednesday) : 0)}</strong></td></tr>`)}
+        </tbody></table></div>`
+      : html`<p class="muted">No counts in this range yet.</p>`}`;
+    render(req, res, body, { title: 'Attendance', tab: 'attendance' });
+  });
+  app.get('/checkin/attendance.csv', needRole('coadmin'), async (req, res) => {
+    const rows = (await rangeRows(req.query)).slice().reverse();
+    const cell = (x) => (x == null ? '' : /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
+    const lines = [['Date', 'Service', 'Adults', 'Kids', 'Teens', 'Infants and toddlers', 'Total', 'Entered by'].join(',')];
+    for (const r of rows)
+      lines.push([keyOf(r.count_date), SERVICES[r.service].label, r.adults, r.kids, r.teens, r.little, totalOf(r), r.entered_by].map(cell).join(','));
+    res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+    res.setHeader('Content-Disposition', `attachment; filename="cbc-attendance-${today()}.csv"`);
+    res.setHeader('Cache-Control', 'no-store');
+    res.send('\ufeff' + lines.join('\r\n') + '\r\n');
   });
 
   // ---- the tucked-away counting page
