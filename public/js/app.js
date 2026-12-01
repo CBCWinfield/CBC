@@ -324,7 +324,47 @@
         if (isbnOk(d) && d !== looked && !lookupBtn.disabled) lookupBtn.click();
       }, wait);
     };
-    field('isbn').addEventListener('input', function () { autoLook(500); });
+    // Shown the way a book prints it (978-1-56619-909-4) while it is typed; only the digits are looked up and saved.
+    // Hyphen places come from the ISBN agency's published ranges for English-language and US numbers; any other
+    // number keeps just the 978- prefix split off.
+    var ISBN_R = {
+      '978-0': '00-19 200-227 2280-2289 229-368 3690-3699 370-638 6390-6397 6398000-6399999 640-644 6450000-6459999 646-647 6480000-6489999 649-654 6550-6559 656-699 7000-8499 85000-89999 900000-900370 9003710-9003719 900372-949999 9500000-9999999',
+      '978-1': '000-009 01-02 030-034 0350-0399 040-047 0480-0499 05-05 0670000-0699999 0700-0999 100-397 3980-5499 55000-64999 6500-6799 68000-68599 6860-7139 714-716 7170-7319 7320000-7399999 74000-76199 7620-7634 7635000-7649999 76500-77499 7750000-7753999 77540-77639 7764000-7764999 77650-77699 7770000-7782999 77830-78999 7900-7999 80000-80049 80050-80499 80500-83799 8380000-8384999 83850-86719 8672-8675 86760-86979 869800-915999 9160000-9165059 916506-916869 9168700-9169079 916908-919163 9191640-9195649 919565-919599 9196000-9196549 919655-972999 9730-9877 987800-991149 9911500-9911999 991200-998989 9989900-9999999',
+      '979-8': '200-229 230-239 2600-2799 2800-2999 3000-3199 3200-3499 3500-8849 88500-89999 90000-90999 9850000-9899999 9900000-9929999 9930000-9959999 9985000-9999999'
+    };
+    var regLen = function (key, rest) {
+      var list = ISBN_R[key], pad = (rest + '00000000').slice(0, 8), i, r, n;
+      if (!list) return 0;
+      list = list.split(' ');
+      for (i = 0; i < list.length; i++) {
+        r = list[i].split('-'); n = r[0].length;
+        if (pad.slice(0, n) >= r[0] && pad.slice(0, n) <= r[1]) return n;
+      }
+      return 0;
+    };
+    var isbnPretty = function (v) {
+      var d = String(v || '').replace(/[^0-9Xx]/g, '').toUpperCase().replace(/X(?=.)/g, ''), lens, n, out = [], at = 0, i;
+      if (/^97[89]/.test(d) && d.length <= 13) {
+        n = d.length > 3 ? regLen(d.slice(0, 3) + '-' + d[3], d.slice(4)) : 0;
+        lens = d.length <= 3 ? [3] : n ? [3, 1, n, 8 - n, 1] : ISBN_R[d.slice(0, 3) + '-' + d[3]] ? [3, 1, 9] : [3, 10];
+      } else if (/^[01]/.test(d) && d.length <= 10) {
+        n = regLen('978-' + d[0], d.slice(1));
+        lens = n ? [1, n, 8 - n, 1] : [10];
+      } else return String(v || '');
+      for (i = 0; i < lens.length && at < d.length; i++) { out.push(d.slice(at, at + lens[i])); at += lens[i]; }
+      return out.join('-');
+    };
+    var isbnBox = field('isbn');
+    var prettyBox = function () {
+      var v = isbnBox.value, caret = isbnBox.selectionStart == null ? v.length : isbnBox.selectionStart;
+      var before = v.slice(0, caret).replace(/[^0-9Xx]/g, '').length, p = isbnPretty(v), i, seen = 0;
+      if (p === v) return;
+      isbnBox.value = p;
+      for (i = 0; i < p.length && seen < before; i++) if (/[0-9X]/.test(p[i])) seen++;
+      try { if (document.activeElement === isbnBox) isbnBox.setSelectionRange(i, i); } catch (e) {}
+    };
+    if (isbnBox.value) isbnBox.value = isbnPretty(isbnBox.value);
+    isbnBox.addEventListener('input', function () { prettyBox(); autoLook(500); });
     field('isbn').addEventListener('change', function () { autoLook(0); });
     // A barcode scanner types the number and presses Enter: that looks the book up instead of saving the form.
     field('isbn').addEventListener('keydown', function (e) {
@@ -340,7 +380,7 @@
       scanBtn.addEventListener('click', function () {
         if (!window.CBCScanIsbn) return;
         window.CBCScanIsbn(function (code) {
-          field('isbn').value = code;
+          field('isbn').value = isbnPretty(code);
           lookupBtn.click();
         });
       });
@@ -402,7 +442,7 @@
           if (d.audiences && d.audiences.length && !audTouched && (aud.length !== 1 || aud[0] === 'Adults' || aud[0] === 'Everyone')) audSet(d.audiences);
           // the subjects help the category suggestions; with none chosen yet, suggest them now
           if (window.HTGCats) { window.HTGCats.subjects = d.subjects || []; if (!window.HTGCats.chosen().length) window.HTGCats.suggest(true); }
-          if (d.isbn) field('isbn').value = d.isbn;
+          if (d.isbn) field('isbn').value = isbnPretty(d.isbn);
           if (d.cover_url && !coverData.value) {
             coverUrl.value = d.cover_url;
             var img = el('img', { class: 'cover cover-lg', src: d.cover_url, alt: 'Cover found online' });
