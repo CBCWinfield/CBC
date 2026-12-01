@@ -1,0 +1,23 @@
+name: p
+on: { push: { branches: [isbn-probe3] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          node -e "
+          const H={headers:{'User-Agent':'CBC-Library/1.0'}};
+          (async()=>{
+            const i='9781414316802';
+            const a=await (await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:'+i+'&format=json&jscmd=data',H)).json();
+            console.log('OLDATA',JSON.stringify(a).slice(0,1500));
+            const e=await (await fetch('https://openlibrary.org/isbn/'+i+'.json',H)).json();
+            console.log('OLED',JSON.stringify(e).slice(0,1500));
+            if(e.works){const w=await (await fetch('https://openlibrary.org'+e.works[0].key+'.json',H)).json();console.log('OLWORK',JSON.stringify(w).slice(0,1200));}
+            const l=await (await fetch('https://lx2.loc.gov/sru/lcdb?operation=searchRetrieve&version=1.1&query=bath.isbn%3D'+i+'&maximumRecords=1&recordSchema=mods',H)).text();
+            const s=l.indexOf('<mods');console.log('LOC',l.slice(s,s+3500).replace(/\s+/g,' '));
+            const L=require('./src/lib/isbn');console.log('LOOKUP',JSON.stringify(await L.lookup(i)).slice(0,1500));
+          })()"
