@@ -466,3 +466,25 @@ test('publisherOf: the publisher from an ISBN prefix, for books no database has'
   assert.strictEqual(isbnLib.publisherOf('9781414316802'), 'Tyndale House');
   assert.strictEqual(isbnLib.publisherOf('9780000000002'), null);
 });
+
+test('fromWeb: a Gemini answer counts when it searched, or when two models agree on the book', async () => {
+  const isbnLib = require('../src/lib/isbn');
+  const old = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test';
+  const ans = (o, g) => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] }, ...(g ? { groundingMetadata: g } : {}) }] });
+  const bg = { found: true, isbn_seen: '9781404116719', title: "God's Love for You", authors: ['Billy Graham'] };
+  try {
+    // newer models may report the search only as searchEntryPoint
+    let r = await isbnLib.fromWeb('9781404116719', async (u) => (u.includes('3.8') ? ans(bg, { searchEntryPoint: { renderedContent: 'x' } }) : { error: { code: 404 } }));
+    assert.strictEqual(r.title, "God's Love for You");
+    // no search reported, but two models name the same book
+    r = await isbnLib.fromWeb('9781404116719', async (u) => (u.includes('lite') ? { error: { code: 404 } } : ans(bg)));
+    assert.strictEqual(r.authors[0], 'Billy Graham');
+    // one unsearched answer alone is not trusted
+    assert.strictEqual(await isbnLib.fromWeb('9781404116719', async (u) => (u.includes('3.8') ? ans(bg) : ans({ found: false }))), null);
+    // a listing showing another ISBN is refused
+    assert.strictEqual(await isbnLib.fromWeb('9781404116719', async () => ans({ ...bg, isbn_seen: '9780000000002' }, { webSearchQueries: ['q'] })), null);
+    // every model timing out
+    assert.strictEqual(await isbnLib.fromWeb('9781404116719', async () => { throw new Error('timeout'); }), null);
+  } finally { if (old === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = old; }
+});

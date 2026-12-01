@@ -181,50 +181,81 @@ function publisherOf(raw) {
 // and many gift and ministry editions are in stores' listings but in no book database. The answer is kept only if
 // Gemini actually searched, and says the ISBN matched; it is shown as "from a web search, check it".
 const webNote = { last: '' };
+// Did Gemini really run a Google search? Newer models report it in different fields (gemini-3.8-flash answered the
+// Billy Graham book correctly on 1 Dec 2026 but the old check, which looked only at two fields, said it hadn't).
+function searchedOf(c) {
+  const g = c && (c.groundingMetadata || c.grounding_metadata);
+  if (!g) return { searched: false, urls: [], keys: c ? `no grounding; candidate has ${Object.keys(c).join(',')}` : 'no candidate' };
+  const arr = (k) => (Array.isArray(g[k]) ? g[k] : Array.isArray(g[k.replace(/[A-Z]/g, (x) => `_${x.toLowerCase()}`)]) ? g[k.replace(/[A-Z]/g, (x) => `_${x.toLowerCase()}`)] : []);
+  const chunks = arr('groundingChunks');
+  const urls = chunks.map((x) => (x && x.web && (x.web.title || x.web.uri)) || '').filter(Boolean);
+  const searched = !!(chunks.length || arr('webSearchQueries').length || arr('groundingSupports').length || arr('retrievalQueries').length
+    || g.searchEntryPoint || g.search_entry_point);
+  return { searched, urls, keys: `grounding has ${Object.keys(g).join(',') || 'nothing'}` };
+}
+const normTitle = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+async function askModel(m, key, ask, post) {
+  let r;
+  try {
+    r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
+      { contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } });
+  } catch (e) { return { m, note: `${m}: ${String((e && e.message) || e).slice(0, 120)}` }; }
+  if (!r || r.error) return { m, note: `${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 120)}` : 'no answer'}` };
+  const c = r.candidates && r.candidates[0];
+  const s = searchedOf(c);
+  const text = c && c.content && (c.content.parts || []).map((p) => p.text || '').join('');
+  const brief = String(text || '').replace(/\s+/g, ' ').slice(0, 160);
+  const note = `${m}: searched=${s.searched ? 'yes' : 'no'} (${s.keys}${s.urls.length ? `; sources ${s.urls.slice(0, 3).join(', ')}` : ''}); answer=${brief}`;
+  const m2 = text && text.match(/\{[\s\S]*\}/);
+  let j = null;
+  try { j = m2 ? JSON.parse(m2[0]) : null; } catch { j = null; }
+  return { m, note, j, searched: s.searched };
+}
 async function fromWeb(isbn13, post = postJson) {
   // the library's Google key (GOOGLE_BOOKS_KEY) once the Gemini API is allowed on it, or a key of its own
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_BOOKS_KEY;
   if (!key) return null;
   const isbn10 = to10(isbn13) || '';
-  const ask = `Search Google for the book with ISBN ${isbn13}${isbn10 ? ` (ISBN-10 ${isbn10})` : ''}. ` +
+  const ask = `Use Google Search now to look up the book with ISBN ${isbn13}${isbn10 ? ` (ISBN-10 ${isbn10})` : ''}. ` +
     'Find the exact book that this ISBN belongs to, from a store, publisher or library listing that shows this ISBN. ' +
     'Answer with only one line of JSON and nothing else: {"found":true,"isbn_seen":"the ISBN as printed in the listing","title":"","subtitle":"","authors":[""],"publisher":"","year":0,"pages":0,"series":"","description":"one or two sentences from the listing"}. ' +
     'If no listing shows this exact ISBN, answer {"found":false}. Never guess.';
-  // Google retires model names (gemini-2.5-flash refused new keys on 1 Dec 2026); the first that answers is used
-  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean);
-  const notes = [];
-  for (const m of models) {
-    let r;
-    try {
-      r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
-        { contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } });
-    } catch (e) {
-      // a search that ran out of time won't go faster on the next model; only a refused model name moves on
-      notes.push(`${m}: ${String((e && e.message) || e).slice(0, 160)}`); webNote.last = notes.join(' / ');
-      return null;
-    }
-    if (!r || r.error) { notes.push(`${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 160)}` : 'no answer'}`); webNote.last = notes.join(' / '); continue; }
-    const c = r.candidates && r.candidates[0];
-    const searched = c && c.groundingMetadata && ((c.groundingMetadata.groundingChunks || []).length || (c.groundingMetadata.webSearchQueries || []).length);
-    const text = c && c.content && (c.content.parts || []).map((p) => p.text || '').join('');
-    const m2 = text && text.match(/\{[\s\S]*\}/);
-    webNote.last = notes.concat(`${m}: searched=${searched ? 'yes' : 'no'}; answer=${String(text || '').replace(/\s+/g, ' ').slice(0, 300)}`).join(' / ');
-    if (!m2) return null;
-    let j;
-    try { j = JSON.parse(m2[0]); } catch { return null; }
-    if (!j.found || !searched || !j.title) return null;
+  // Google retires model names (gemini-2.5-flash refused new keys on 1 Dec 2026). All are asked at once: one search
+  // can take over a minute (the Michael Youssef book ran out of time on 1 Dec 2026), and the first good answer wins.
+  const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-flash-lite-latest'].filter(Boolean))];
+  const usable = (a) => {
+    const j = a && a.j;
+    if (!j || !j.found || !j.title) return false;
     const seen = clean(j.isbn_seen || '');
-    if (seen && seen !== isbn13 && seen !== isbn10) return null;
-    return {
-      title: String(j.title).trim(), subtitle: String(j.subtitle || '').trim(), authors: (Array.isArray(j.authors) ? j.authors : [j.authors]).map((x) => String(x || '').trim()).filter(Boolean),
-      publisher: String(j.publisher || '').trim(), year: Number(j.year) > 1400 ? Number(j.year) : null, pages: Number(j.pages) > 0 ? Number(j.pages) : null,
-      series: String(j.series || '').trim(), description: String(j.description || '').trim(),
+    return !seen || seen === isbn13 || seen === isbn10;
+  };
+  const answers = [];
+  const best = await new Promise((resolve) => {
+    let left = models.length;
+    const check = (final) => {
+      const searched = answers.find((a) => a.searched && usable(a));
+      if (searched) return resolve(searched);
+      // no search reported: kept only when two models name the same book, with the same ISBN printed
+      const plain = answers.filter((a) => usable(a) && clean(a.j.isbn_seen || '') && normTitle(a.j.title));
+      const pair = plain.find((a, i) => plain.some((b, k) => k !== i && normTitle(b.j.title) === normTitle(a.j.title)));
+      if (pair) return resolve(pair);
+      if (final) resolve(null);
     };
-  }
-  return null;
+    for (const m of models) {
+      askModel(m, key, ask, post).then((a) => { answers.push(a); left--; check(left === 0); }, () => { left--; check(left === 0); });
+    }
+  });
+  webNote.last = answers.map((a) => a.note).join(' / ') + (best ? ` / kept ${best.m}` : '');
+  if (!best) return null;
+  const j = best.j;
+  return {
+    title: String(j.title).trim(), subtitle: String(j.subtitle || '').trim(), authors: (Array.isArray(j.authors) ? j.authors : [j.authors]).map((x) => String(x || '').trim()).filter(Boolean),
+    publisher: String(j.publisher || '').trim(), year: Number(j.year) > 1400 ? Number(j.year) : null, pages: Number(j.pages) > 0 ? Number(j.pages) : null,
+    series: String(j.series || '').trim(), description: String(j.description || '').trim(),
+  };
 }
 async function postJson(url, body) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(70000) });
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(80000) });
   return res.json();
 }
 

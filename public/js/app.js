@@ -403,6 +403,14 @@
       clearTimeout(autoT);
       lookupBtn.disabled = true;
       isbnStatus.textContent = 'Looking up the book…';
+      // A book no database has goes on to a Google web search, which can take a minute or two: say so as it goes
+      var waitMsgs = [
+        [6000, 'Still looking. If the book databases don’t have it, a Google web search runs next, which can take a minute or two. You can fill in other fields while you wait.'],
+        [40000, 'Searching the web for this ISBN… this one is taking a while, usually under two minutes.'],
+        [90000, 'Almost done searching the web…'],
+      ];
+      var waitT = waitMsgs.map(function (w) { return setTimeout(function () { isbnStatus.textContent = w[1]; }, w[0]); });
+      var stopWait = function () { waitT.forEach(clearTimeout); };
       // Google first, from this browser (Google refuses the server without a key), then the server does the rest
       var digits = isbnDigits(isbn);
       var ctl = window.AbortController ? new AbortController() : null;
@@ -421,6 +429,7 @@
         })
         .then(function (r) { return r.json(); })
         .then(function (d) {
+          stopWait();
           if (d.error) {
             isbnStatus.textContent = d.error;
             // not in any database: the publisher from the ISBN's prefix, and a web search for the title
@@ -472,8 +481,8 @@
           }
           if (d.duplicate) isbnStatus.appendChild(dupNote(d.duplicate));
         })
-        .catch(function () { isbnStatus.textContent = 'The lookup didn’t work. You can type the details in yourself.'; })
-        .then(function () { lookupBtn.disabled = false; });
+        .catch(function () { stopWait(); isbnStatus.textContent = 'The lookup didn’t work. You can type the details in yourself.'; })
+        .then(function () { stopWait(); lookupBtn.disabled = false; });
     });
 
     // Shrink photos in the browser so they upload quickly from a phone.
