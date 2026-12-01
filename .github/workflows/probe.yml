@@ -5,7 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          S=https://www.heartturnglobal.org
-          echo "SRC $(curl -s "$S/_build/exams/BIB.txt?x=$RANDOM" | head -c 120 | tr '\n' ' ')"
-          echo "SRC2 $(curl -s "$S/_build/exams/BIB.txt" | head -c 120 | tr '\n' ' ')"
-          echo "KEYS $(curl -s "$S/_build/exams/keys-BIB.json" | head -c 80)"
+          S=https://www.heartturnglobal.org/berean-bible-academy
+          for d in PAS PRE GRK HEB DIV PRT MIN; do echo "$d $(curl -s "$S/lessons/$d.js?x=$RANDOM" | wc -c) bytes, $(curl -s "$S/lessons/$d.js?x=$RANDOM" | grep -c 'HTA_LESSONS')"; done
+          echo "MIN-live $(curl -s "$S/lessons/MIN.js" | grep -o "Jethro&#x27;s counsel\|Jethro's counsel\|Jethro’s counsel" | head -1)"
+          echo "SRC-hidden $(curl -s -o /dev/null -w '%{http_code}' "$S/../_build/exams/MIN.txt")"
+          echo "SEM $(curl -s "$S/seminary.js" | grep -o 'LSV *= *[^;,]*' | head -1)"
