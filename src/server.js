@@ -26,6 +26,18 @@ app.use(security.headers());
 // Health check for Render and UptimeRobot (no database or session work).
 app.use(async (req, res, next) => {
   if (req.path === '/healthz') return res.type('text/plain').send('ok');
+  // The book lookup, proven live without signing in (1 Dec 2026): looks up a known book (The Purpose Driven Life) at
+  // most every 10 minutes and says whether it came back, from which catalogs, and how long it took.
+  if (req.path === '/healthz/isbn') {
+    const now = Date.now();
+    if (!app.isbnProbe || now - app.isbnProbe.at > 10 * 60 * 1000) {
+      const t0 = Date.now();
+      let r;
+      try { r = await require('./lib/isbn').lookup('9780310205715'); } catch (e) { r = { error: e.message }; }
+      app.isbnProbe = { at: now, ok: !!(r && r.title && !r.error), title: r && r.title, author: r && r.author, sources: r && r.sources, error: r && r.error, ms: Date.now() - t0 };
+    }
+    return res.json({ ...app.isbnProbe, checked: new Date(app.isbnProbe.at).toISOString() });
+  }
   if (req.path === '/healthz/site-check') { const r = require('./site-check-job').last(); return res.json(r ? { ok: !r.problems.length, ...r } : { ok: null, note: 'No check yet since the last restart; it runs each morning after 7.' }); }
   await next();
 });
@@ -61,7 +73,7 @@ app.use(async (req, res, next) => {
 // The church website (cbcwinfield.org) is served from /site; on the church's own domain
 // its pages answer at the root, e.g. cbcwinfield.org/about -> /site/about.
 const SITE_HOSTS = (process.env.SITE_HOSTS || 'cbcwinfield.org,www.cbcwinfield.org').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
-const SHARED = /^\/(css\/|js\/|img\/|fonts\/|sermons\/(embed|latest)|sermons\.json|announcements\/|site(\/|$)|privacy$|terms$|healthz(\/site-check)?$|sw\.js$|manifest|favicon|robots\.txt$)/;
+const SHARED = /^\/(css\/|js\/|img\/|fonts\/|sermons\/(embed|latest)|sermons\.json|announcements\/|site(\/|$)|privacy$|terms$|healthz(\/site-check|\/isbn)?$|sw\.js$|manifest|favicon|robots\.txt$)/;
 app.beforeMatch = (req) => {
   const host = String(req.headers.host || '').split(':')[0].toLowerCase();
   if (SITE_HOSTS.includes(host) && !SHARED.test(req.path)) req.path = `/site${req.path === '/' ? '' : req.path}`;
