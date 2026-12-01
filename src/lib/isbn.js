@@ -444,5 +444,5 @@ function isbnProblem(raw) {
   return 'That ISBN doesn’t check out, so a digit is probably mistyped. Check it against the back cover.';
 }
 
-module.exports = {
+module.exports = { publisherOf,
   fromLoc, lookup, normalize, forms, isbnProblem, to13, to10, fetchCover, searchCover, validIsbn, htmlToText, splitSeries, tidyAuthors, tidyTitle };

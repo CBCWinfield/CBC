@@ -356,7 +356,7 @@ test('ISBN lookup: Google Books and Open Library together, tidied', async () => 
   const FULL = { id: 'abc', volumeInfo: { title: 'Rekindled', description: '<p>In <i>Rekindled</i>, Kathryn&#39;s husband&nbsp;returns.</p><p><b>Book one</b></p>', categories: ['Fiction / Christian / Historical', 'Fiction / Romance / Western'] } };
   const routes = (map) => async (url) => { for (const [k, v] of Object.entries(map)) if (url.includes(k)) return typeof v === 'function' ? v() : v; return null; };
 
-  let r = await isbnLib.lookup('978-0-7642-0103-5', { get: routes({ 'api/books': OL, 'isbn/9780764201035.json': {}, 'volumes?q=isbn': GB, 'volumes/abc': FULL }) });
+  let r = await isbnLib.lookup('978-0-7642-0103-5', { getT: async () => '', get: routes({ 'api/books': OL, 'isbn/9780764201035.json': {}, 'volumes?q=isbn': GB, 'volumes/abc': FULL }) });
   assert.strictEqual(r.title, 'Rekindled');
   assert.strictEqual(r.series, 'Fountain Creek Chronicles');
   assert.strictEqual(r.author, 'Tamera Alexander');
@@ -371,7 +371,7 @@ test('ISBN lookup: Google Books and Open Library together, tidied', async () => 
   assert.strictEqual(r.sources, 'Google Books and Open Library');
 
   // Open Library hasn't heard of it: Google alone, with its cover; a children's book
-  r = await isbnLib.lookup('9780310708254', { get: routes({ 'volumes?q=isbn': { items: [{ id: 'k', volumeInfo: { title: 'The Jesus Storybook Bible', subtitle: 'Every Story Whispers His Name',
+  r = await isbnLib.lookup('9780310708254', { getT: async () => '', get: routes({ 'volumes?q=isbn': { items: [{ id: 'k', volumeInfo: { title: 'The Jesus Storybook Bible', subtitle: 'Every Story Whispers His Name',
     authors: ['Sally Lloyd-Jones'], publishedDate: '2007', pageCount: 351, categories: ['Juvenile Nonfiction / Religious / Christian / Bible Stories'],
     industryIdentifiers: [{ type: 'ISBN_10', identifier: '0310708257' }], imageLinks: { thumbnail: 'http://books.google.com/books/content?id=k&img=1&zoom=1&edge=curl' } } }] } }) });
   assert.strictEqual(r.title, 'The Jesus Storybook Bible');
@@ -381,7 +381,7 @@ test('ISBN lookup: Google Books and Open Library together, tidied', async () => 
   assert.strictEqual(r.sources, 'Google Books');
 
   // Google is down: Open Library alone, its one-line title split
-  r = await isbnLib.lookup('9780310247456', { get: routes({ 'api/books': { 'ISBN:9780310247456': { title: 'BOUNDARIES: WHEN TO SAY YES, HOW TO SAY NO TO TAKE CONTROL OF YOUR LIFE', authors: [{ name: 'Henry Cloud' }, { name: 'John Townsend' }], subjects: [{ name: 'Young adult fiction' }] } },
+  r = await isbnLib.lookup('9780310247456', { getT: async () => '', get: routes({ 'api/books': { 'ISBN:9780310247456': { title: 'BOUNDARIES: WHEN TO SAY YES, HOW TO SAY NO TO TAKE CONTROL OF YOUR LIFE', authors: [{ name: 'Henry Cloud' }, { name: 'John Townsend' }], subjects: [{ name: 'Young adult fiction' }] } },
     'volumes?q=isbn': () => { throw new Error('quota'); } }) });
   assert.strictEqual(r.title, 'Boundaries');
   assert.strictEqual(r.subtitle, 'When to Say Yes, How to Say No to Take Control of Your Life');
@@ -389,8 +389,8 @@ test('ISBN lookup: Google Books and Open Library together, tidied', async () => 
   assert.deepStrictEqual(r.audiences, ['Youth']);
 
   // a Google result for a different book is ignored
-  r = await isbnLib.lookup('9780310247456', { get: routes({ 'volumes?q=isbn': { items: [{ id: 'z', volumeInfo: { title: 'Wrong', industryIdentifiers: [{ identifier: '9781111111111' }] } }, { id: 'y', volumeInfo: { title: 'Also wrong' } }] } }) });
-  assert.match(r.error, /No book was found/);
+  r = await isbnLib.lookup('9780310247456', { getT: async () => '', get: routes({ 'volumes?q=isbn': { items: [{ id: 'z', volumeInfo: { title: 'Wrong', industryIdentifiers: [{ identifier: '9781111111111' }] } }, { id: 'y', volumeInfo: { title: 'Also wrong' } }] } }) });
+  assert.match(r.error, /No book database has this ISBN yet, but the number belongs to Zondervan/);
   assert.match((await isbnLib.lookup('12345')).error, /has 5 digits/);
 });
 
