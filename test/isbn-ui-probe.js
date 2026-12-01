@@ -6,8 +6,8 @@ const { chromium } = require('playwright');
   await p.goto('http://localhost:3100/login'); await p.fill('input[name=email]', 'lib@example.com'); await p.fill('input[name=password]', 'testpass123'); await p.click('button[type=submit]');
   await p.waitForTimeout(1000); await p.goto('http://localhost:3100/admin/books/new');
   for (const isbn of ['9781414316802', '9780310205715']) {
-    await p.fill('#isbn', ''); await p.type('#isbn', isbn, { delay: 30 });
-    console.log('BOX', await p.inputValue('#isbn'));
+    await p.fill('#b-isbn', ''); await p.type('#b-isbn', isbn, { delay: 30 });
+    console.log('BOX', await p.inputValue('#b-isbn'));
     await p.waitForTimeout(9000);
     console.log('STATUS', await p.textContent('#isbn-status'));
     console.log('TITLE', await p.inputValue('[name=title]'));

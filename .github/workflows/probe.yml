@@ -9,15 +9,6 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: |
-          echo "LIVE-HT exams: $(curl -s https://www.heartturnglobal.org/berean-bible-academy/exams/BIB.js | head -c 60)"
-          echo "LIVE-HT engine: $(curl -s https://www.heartturnglobal.org/berean-bible-academy/seminary.js | grep -c EXAM_N)"
-          echo "LIVE-HT seminary ref in page: $(curl -s https://www.heartturnglobal.org/berean-bible-academy/ | grep -o 'seminary.js[^"]*')"
-          echo "LIVE-HT home img: $(curl -s https://www.heartturnglobal.org/ | grep -c for-kids.webp)"
-          echo "LIVE-CBC app16: $(curl -s 'https://admin.cbcwinfield.org/js/app.js?v=16' | grep -c isbnPretty)"
-          echo "LIVE-CBC layout ver: $(curl -s https://admin.cbcwinfield.org/login | grep -o 'app.js?v=[0-9]*')"
-          echo "LIVE-CBC isbn: $(curl -s 'https://admin.cbcwinfield.org/healthz/isbn?isbn=9781414316802' | head -c 300)"
-          echo "LIVE-CBC count: $(curl -s -o /dev/null -w '%{http_code}' https://cbcwinfield.org/count)"
       - run: npm install --no-audit --no-fund >/dev/null 2>&1 && npm i --no-save playwright >/dev/null 2>&1 && npx playwright install chromium >/dev/null 2>&1
       - run: |
           DATABASE_URL=postgresql://postgres:p@127.0.0.1:5432/cbc PORT=3100 ADMIN_EMAIL=lib@example.com ADMIN_PASSWORD=testpass123 node src/server.js > s.log 2>&1 &
