@@ -5,7 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for k in $(seq 1 30); do curl -s "https://admin.cbcwinfield.org/healthz/isbn?isbn=9780310205715" | grep -q web_note && break; sleep 10; done
+          sleep 170
           for I in 9781593287726 9781404116719; do
-            echo "R $(curl -s --max-time 90 "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I&fresh=1" | head -c 1500)"
+            echo "R $(curl -s --max-time 120 "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I&fresh=1" | head -c 1500)"
           done
