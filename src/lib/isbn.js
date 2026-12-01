@@ -190,19 +190,21 @@ async function fromWeb(isbn13, post = postJson) {
     'Find the exact book that this ISBN belongs to, from a store, publisher or library listing that shows this ISBN. ' +
     'Answer with only one line of JSON and nothing else: {"found":true,"isbn_seen":"the ISBN as printed in the listing","title":"","subtitle":"","authors":[""],"publisher":"","year":0,"pages":0,"series":"","description":"one or two sentences from the listing"}. ' +
     'If no listing shows this exact ISBN, answer {"found":false}. Never guess.';
-  const models = ['gemini-flash-latest', 'gemini-2.5-flash'];
+  // Google retires model names (gemini-2.5-flash refused new keys on 1 Dec 2026); the first that answers is used
+  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean);
+  const notes = [];
   for (const m of models) {
     let r;
     try {
       r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
         { contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } });
-    } catch (e) { webNote.last = `${m}: ${String((e && e.message) || e).slice(0, 160)}`; continue; }
-    if (!r || r.error) { webNote.last = `${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 200)}` : 'no answer'}`; continue; }
+    } catch (e) { notes.push(`${m}: ${String((e && e.message) || e).slice(0, 160)}`); webNote.last = notes.join(' / '); continue; }
+    if (!r || r.error) { notes.push(`${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 160)}` : 'no answer'}`); webNote.last = notes.join(' / '); continue; }
     const c = r.candidates && r.candidates[0];
     const searched = c && c.groundingMetadata && ((c.groundingMetadata.groundingChunks || []).length || (c.groundingMetadata.webSearchQueries || []).length);
     const text = c && c.content && (c.content.parts || []).map((p) => p.text || '').join('');
     const m2 = text && text.match(/\{[\s\S]*\}/);
-    webNote.last = `${m}: searched=${searched ? 'yes' : 'no'}; answer=${String(text || '').replace(/\s+/g, ' ').slice(0, 300)}`;
+    webNote.last = notes.concat(`${m}: searched=${searched ? 'yes' : 'no'}; answer=${String(text || '').replace(/\s+/g, ' ').slice(0, 300)}`).join(' / ');
     if (!m2) return null;
     let j;
     try { j = JSON.parse(m2[0]); } catch { return null; }
