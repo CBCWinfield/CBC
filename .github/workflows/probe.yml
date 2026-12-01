@@ -5,12 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36'
-          Q='ISBN+9781404116719'
-          echo "DDG $(curl -sL -A "$UA" "https://html.duckduckgo.com/html/?q=$Q" | grep -o 'class="result__a"[^>]*>[^<]*' | sed 's/.*>//' | head -5 | tr '\n' '|')"
-          echo "DDGL $(curl -sL -A "$UA" "https://lite.duckduckgo.com/lite/?q=$Q" | grep -o "class='result-link'[^>]*>[^<]*" | sed 's/.*>//' | head -5 | tr '\n' '|')"
-          echo "BING $(curl -sL -A "$UA" "https://www.bing.com/search?q=$Q" | grep -o '<h2[^>]*><a[^>]*>[^<]*' | sed 's/.*>//' | head -5 | tr '\n' '|')"
-          echo "GOOG $(curl -sL -A "$UA" "https://www.google.com/search?q=$Q&hl=en" | grep -o '<h3[^>]*>[^<]*' | sed 's/.*>//' | head -5 | tr '\n' '|')"
-          echo "MOJ $(curl -sL -A "$UA" "https://www.mojeek.com/search?q=$Q" | grep -o 'class="title"[^>]*>[^<]*' | sed 's/.*>//' | head -5 | tr '\n' '|')"
-          echo "BRAVE $(curl -sL -A "$UA" "https://search.brave.com/search?q=$Q" | grep -o 'class="title[^"]*"[^>]*>[^<]*' | sed 's/.*>//' | head -5 | tr '\n' '|')"
-          echo "YAHOO $(curl -sL -A "$UA" "https://search.yahoo.com/search?p=$Q" | grep -o '<h3[^>]*>.\{0,300\}' | sed 's/<[^>]*>//g' | head -5 | tr '\n' '|')"
+          for I in 9781593287726 9781404116719 9781404121058; do
+            echo "R $I $(curl -s "https://admin.cbcwinfield.org/healthz/isbn?isbn=$I" | python3 -c "
+          import sys,json
+          d=json.load(sys.stdin); f=d.get('fills',{})
+          print('OK' if d.get('ok') else 'NONE', '|', f.get('title'), '|', f.get('author'), '|', f.get('publisher'), '|', d.get('sources'), '|', (d.get('error') or '')[:120])")"
+          done
