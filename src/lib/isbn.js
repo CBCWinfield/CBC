@@ -196,9 +196,14 @@ function searchedOf(c) {
 const normTitle = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 async function askModel(m, key, ask, post) {
   let r;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`;
+  const body = (thinking) => ({ contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0, ...(thinking ? { thinkingConfig: thinking } : {}) } });
   try {
-    r = await post(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`,
-      { contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } });
+    // Long thinking made the searches run past 80 seconds (1 Dec 2026); a short think is plenty to read a listing.
+    // A model that doesn't take the setting is asked again without it.
+    r = await post(url, body({ thinkingLevel: 'low' }));
+    if (r && r.error && r.error.code === 400) r = await post(url, body({ thinkingBudget: 512 }));
+    if (r && r.error && r.error.code === 400) r = await post(url, body(null));
   } catch (e) { return { m, note: `${m}: ${String((e && e.message) || e).slice(0, 120)}` }; }
   if (!r || r.error) return { m, note: `${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 120)}` : 'no answer'}` };
   const c = r.candidates && r.candidates[0];
@@ -255,7 +260,7 @@ async function fromWeb(isbn13, post = postJson) {
   };
 }
 async function postJson(url, body) {
-  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(80000) });
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'User-Agent': UA }, body: JSON.stringify(body), signal: AbortSignal.timeout(75000) });
   return res.json();
 }
 
