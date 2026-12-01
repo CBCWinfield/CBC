@@ -5,8 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          S=https://www.heartturnglobal.org/berean-bible-academy
-          for d in PAS PRE GRK HEB DIV PRT MIN; do echo "$d $(curl -s "$S/lessons/$d.js?x=$RANDOM" | wc -c) bytes, $(curl -s "$S/lessons/$d.js?x=$RANDOM" | grep -c 'HTA_LESSONS')"; done
-          echo "MIN-live $(curl -s "$S/lessons/MIN.js" | grep -o "Jethro&#x27;s counsel\|Jethro's counsel\|Jethro’s counsel" | head -1)"
-          echo "SRC-hidden $(curl -s -o /dev/null -w '%{http_code}' "$S/../_build/exams/MIN.txt")"
-          echo "SEM $(curl -s "$S/seminary.js" | grep -o 'LSV *= *[^;,]*' | head -1)"
+          A=https://heartturn-accounts.onrender.com
+          echo "HEALTH $(curl -s $A/academy/health)"
+          echo "KEYNOAUTH $(curl -s -w ' %{http_code}' $A/admin/academy/key)"
+          echo "KEYBAD $(curl -s -w ' %{http_code}' -H 'Authorization: Bearer x.y' "$A/admin/academy/key?course=MIN%20101")"
+          echo "ADMINJS $(curl -s "https://www.heartturnglobal.org/admin/admin.js?x=$RANDOM" | grep -c 'Academy key')"
+          echo "HEBLIVE $(curl -s "https://www.heartturnglobal.org/berean-bible-academy/lessons/HEB.js?x=$RANDOM" | grep -c 'Great Isaiah Scroll')"
