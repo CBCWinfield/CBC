@@ -181,7 +181,8 @@ function publisherOf(raw) {
 // and many gift and ministry editions are in stores' listings but in no book database. The answer is kept only if
 // Gemini actually searched, and says the ISBN matched; it is shown as "from a web search, check it".
 async function fromWeb(isbn13, post = postJson) {
-  const key = process.env.GEMINI_API_KEY;
+  // the library's Google key (GOOGLE_BOOKS_KEY) once the Gemini API is allowed on it, or a key of its own
+  const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_BOOKS_KEY;
   if (!key) return null;
   const isbn10 = to10(isbn13) || '';
   const ask = `Search Google for the book with ISBN ${isbn13}${isbn10 ? ` (ISBN-10 ${isbn10})` : ''}. ` +
