@@ -5,21 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          mkdir out; i=0
+          mkdir out
           for p in 1729089049653-24312fdca908 1653669487177-d7c8e245f0f2 1651514645933-c26e0eb4ace3 1651514645899-de1cadd1ec31 1651514644627-8a06b0559587 1651514646753-69a9c66b5f79 1651514646331-d7061735c784 1629141647559-70bc6c13c7fe 1629141646132-c9953f8b2b9d 1629141650344-db693cfd6d48; do
-            curl -sL -o out/$p.jpg "https://images.unsplash.com/photo-$p?fm=jpg&q=80&w=1200&fit=max"
+            curl -sL -o out/$p.jpg "https://images.unsplash.com/photo-$p?fm=jpg&q=78&w=1000&fit=max"
+            echo "IMG $p.jpg $(base64 -w0 out/$p.jpg)"
           done
-          ls -la out; python3 -c "
-          import base64,glob
-          for f in sorted(glob.glob('out/*.jpg')): print('B64',f.split('/')[-1],base64.b64encode(open(f,'rb').read()).decode())" > b64.txt
-          wc -c b64.txt
-      - run: |
-          python3 - <<'P'
-          import glob
-          from PIL import Image
-          P
-          pip install pillow >/dev/null 2>&1; python3 -c "
-          import glob,base64,io
-          from PIL import Image
-          for f in sorted(glob.glob('out/*.jpg')):
-            im=Image.open(f).convert('RGB');im.thumbnail((1000,1000));b=io.BytesIO();im.save(b,'JPEG',quality=78);print('IMG',f.split('/')[-1],base64.b64encode(b.getvalue()).decode())"
