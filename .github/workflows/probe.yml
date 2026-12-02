@@ -5,7 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R1 HOME $(curl -s "https://www.heartturnglobal.org/?x=$RANDOM" | grep -c 'data-hx-tour')"
-          echo "R2 THUMB $(curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}' https://i.ytimg.com/vi/KKR2cvU1Olc/mqdefault.jpg)"
-          echo "R3 EMBED $(curl -s https://www.youtube-nocookie.com/embed/KKR2cvU1Olc | grep -o 'playabilityStatus[^}]\{0,80\}' | head -1)"
-          echo "R4 CSS $(curl -s "https://www.heartturnglobal.org/?x=$RANDOM" | grep -o 'home.css?v=[a-z0-9]*')"
+          H=$(curl -s "https://www.heartturnglobal.org/?x=$RANDOM")
+          echo "R1 PLAYER $(echo "$H" | grep -c 'hx-vplay')"
+          echo "R2 OUTSIDE $(echo "$H" | grep -c 'ytimg\|youtube\|Todd Fink\|HolyLandSite')"
