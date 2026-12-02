@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R1 HOME $(curl -s "https://www.heartturnglobal.org/?x=$RANDOM" | grep -c 'id="hnBelieve"')"
-          echo "R2 ABOUT $(curl -s "https://www.heartturnglobal.org/about/?x=$RANDOM" | grep -c 'id="believe"')"
+          C=$(curl -s "https://www.heartturnglobal.org/?x=$RANDOM" | grep -o '/assets/home.css?v=[a-z0-9]*' | head -1)
+          echo "R1 $C $(curl -s "https://www.heartturnglobal.org$C" | grep -c 'hx-grid > \* { min-width: 0; }')"
