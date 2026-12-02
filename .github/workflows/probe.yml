@@ -5,6 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          H=$(curl -s "https://www.heartturnglobal.org/?x=$RANDOM")
-          echo "R1 YTTOUR $(echo "$H" | grep -c 'data-hx-tour=\"KKR2cvU1Olc\"')"
-          echo "R2 JS $(curl -s "https://www.heartturnglobal.org/assets/home.js?x=$RANDOM" | grep -c 'youtube-nocookie')"
+          P=$(curl -s "https://www.heartturnglobal.org/interactive-bible/?x=$RANDOM")
+          M=$(echo "$P" | grep -o '/bible-maps/maps.js?v=[a-z0-9]*' | head -1)
+          echo "R1 $M $(curl -s "https://www.heartturnglobal.org$M" | grep -c 'The Twelve, and Matthias')"
+          J=$(echo "$P" | grep -o '/bible/journeys.js?v=[a-z0-9]*' | head -1)
+          echo "R2 $J $(curl -s "https://www.heartturnglobal.org$J" | grep -c 'Nathanael (Bartholomew)')"
