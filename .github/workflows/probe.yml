@@ -6,5 +6,5 @@ jobs:
     steps:
       - run: |
           H=$(curl -s "https://www.heartturnglobal.org/?x=$RANDOM")
-          echo "R1 PLAYER $(echo "$H" | grep -c 'hx-vplay')"
-          echo "R2 OUTSIDE $(echo "$H" | grep -c 'ytimg\|youtube\|Todd Fink\|HolyLandSite')"
+          echo "R1 YTTOUR $(echo "$H" | grep -c 'data-hx-tour=\"KKR2cvU1Olc\"')"
+          echo "R2 JS $(curl -s "https://www.heartturnglobal.org/assets/home.js?x=$RANDOM" | grep -c 'youtube-nocookie')"
