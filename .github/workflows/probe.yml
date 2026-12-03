@@ -5,10 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in $(seq 1 10); do
-            curl -sL https://www.heartturnglobal.org/bible/ -o /tmp/b; V=$(grep -o 'app.js?v=[a-z0-9]*' /tmp/b | head -1)
-            N=$(curl -sL "https://www.heartturnglobal.org/bible/$V" | grep -c 'bx-tnav' || true)
-            echo "Z R1 $V $N"
-            [ "$N" != "0" ] && break
-            sleep 45
+          echo "Z R1 $(curl -s -o /dev/null -w '%{http_code}' https://heartturn-accounts.onrender.com/admin/tab-scan) $(curl -s -o /dev/null -w '%{http_code}' https://heartturn-accounts.onrender.com/admin/nothing-here)"
+          for i in $(seq 1 8); do
+            N=$(curl -sL "https://www.heartturnglobal.org/admin/admin.js?t=$i" | grep -c 'tabScanHtml' || true)
+            echo "Z R2 $N"; [ "$N" != "0" ] && break; sleep 45
           done
