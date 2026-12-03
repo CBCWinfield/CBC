@@ -5,5 +5,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R1 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'Now playing: The Accurate Bible')"
-          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'Now playing: The Accurate Bible')"
+          P=$(curl -s "https://www.heartturnglobal.org/your-voice-bible/?x=$RANDOM")
+          J=$(echo "$P" | grep -o '/assets/voicebible.js?v=[a-z0-9]*' | head -1)
+          echo "R1 $J $(curl -s "https://www.heartturnglobal.org$J" | grep -c 'Why not the NIV, NASB, NKJV or ESV')"
+          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'bx-cele-x')"
+          echo "R3 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'built for the English we speak today')"
