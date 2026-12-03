@@ -5,10 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in 1; do
-            echo "Z R1 $(curl -sL https://heartturnglobal.com/bible/translations/ | grep -o 'Whole New Testament</td><td>[0-9.]*%' | head -1)"
-            V=$(curl -sL https://heartturnglobal.com/bible/ | grep -o 'app.js?v=[a-z0-9]*' | head -1)
-            echo "Z R2 $V $(curl -sL https://heartturnglobal.com/bible/$V | grep -c 'data-vercmp')"
-            echo "Z R3 $(curl -sL -o /dev/null -w '%{http_code}' https://heartturnglobal.com/bible/variants/JHN.json)"
-            sleep 60
+          for u in https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB.pdf https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB-readers-edition.pdf https://heartturnglobal.com/bible/translations/ https://heartturnglobal.com/bible/variants/JHN.json https://heartturnglobal.com/bible/ https://www.heartturnglobal.com/bible/translations/; do
+            echo "Z R1 $u $(curl -sL -o /tmp/x -w '%{http_code} %{size_download} %{url_effective}' $u)"
           done
+          echo "Z R2 $(grep -o 'app.js?v=[a-z0-9]*' /tmp/x | head -1)"
