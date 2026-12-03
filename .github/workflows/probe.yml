@@ -7,7 +7,7 @@ jobs:
       - run: |
           for i in $(seq 1 10); do
             curl -sL https://www.heartturnglobal.org/bible/ -o /tmp/b; V=$(grep -o 'app.js?v=[a-z0-9]*' /tmp/b | head -1)
-            N=$(curl -sL "https://www.heartturnglobal.org/bible/$V" | grep -c 'bx-tnav')
+            N=$(curl -sL "https://www.heartturnglobal.org/bible/$V" | grep -c 'bx-tnav' || true)
             echo "Z R1 $V $N"
             [ "$N" != "0" ] && break
             sleep 45
