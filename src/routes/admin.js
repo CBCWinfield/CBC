@@ -350,12 +350,12 @@ module.exports = (app) => {
 
   // GET: the server asks Open Library and Google itself. POST {isbn, google}: the same, with Google's answer as the
   // librarian's browser got it (Google refuses servers that ask without a key; public/js/app.js sends it).
-  const lookupRoute = async (req, res, raw, google) => {
+  const lookupRoute = async (req, res, raw, google, deep) => {
     try {
       // Already in the catalog? Checked first, so it's said even when the lookup services find nothing.
       const forms = isbnLib.forms(raw);
       const dup = forms.length ? await db.one('SELECT id, title FROM books WHERE isbn = ANY($1) LIMIT 1', [forms]) : null;
-      const result = await isbnLib.lookup(raw, { google: google && typeof google === 'object' ? google : null });
+      const result = await isbnLib.lookup(raw, { google: google && typeof google === 'object' ? google : null, deep: !!deep });
       if (dup) result.duplicate = dup;
       res.json(result);
     } catch {
@@ -364,7 +364,7 @@ module.exports = (app) => {
   };
   app.get('/admin/books/lookup', requireStaff, security.rateLimit('isbn', { max: 60, windowMs: 600000 }), (req, res) => lookupRoute(req, res, req.query.isbn, null));
   app.post('/admin/books/lookup', requireStaff, security.rateLimit('isbn', { max: 60, windowMs: 600000 }), (req, res) =>
-    lookupRoute(req, res, (req.body && req.body.isbn) || '', req.body && req.body.google));
+    lookupRoute(req, res, (req.body && req.body.isbn) || '', req.body && req.body.google, req.body && req.body.deep));
 
   app.post('/admin/books', requireStaff, async (req, res) => {
     const { v, errors } = bookValues(req.body);
