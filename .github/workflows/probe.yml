@@ -5,5 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 240
-          echo "R1 $(curl -s "https://www.heartturnglobal.org/bible/" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)"
+          sleep 150
+          A=$(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)
+          echo "R1 $A $(curl -s "https://www.heartturnglobal.org$A" | grep -c "withOwnAudio('TAB', b, c, cur)")"
