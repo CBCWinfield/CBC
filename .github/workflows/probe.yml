@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R1 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'in writing, and we were denied')"
-          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'in writing, and we were denied')"
+          for u in https://www.thenivbible.com/ https://www.biblica.com/ https://www.lockman.org/ https://www.nasbible.com/ https://www.thomasnelsonbibles.com/ https://www.thomasnelson.com/ https://www.nkjv.com/; do
+            echo "R $u $(curl -sL -o /tmp/p -w '%{http_code} %{url_effective}' "$u") $(grep -o '<title>[^<]*' /tmp/p | head -1 | cut -c8-80)"; done
