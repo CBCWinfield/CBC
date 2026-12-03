@@ -396,6 +396,82 @@
       span.appendChild(document.createTextNode('.'));
       return span;
     };
+    // What came back from the lookup: fill the form, or say why not
+    var showResult = function (d) {
+      if (d.error) {
+        isbnStatus.textContent = d.error;
+        // not in any database: the publisher from the ISBN's prefix, and a web search for the title
+        if (d.publisher && field('publisher') && !field('publisher').value.trim()) setField('publisher', d.publisher);
+        if (d.search_url) {
+          var web = document.createElement('a');
+          web.href = d.search_url; web.target = '_blank'; web.rel = 'noopener';
+          web.textContent = 'Search the web for this ISBN';
+          isbnStatus.appendChild(document.createTextNode(' '));
+          isbnStatus.appendChild(web);
+        }
+        if (d.duplicate) isbnStatus.appendChild(dupNote(d.duplicate));
+        // a slower, deeper search, run only when asked
+        if (!d.deep) {
+          var deep = el('button', { type: 'button', class: 'btn btn-small', text: 'Retrieve this info from the internet' });
+          deep.addEventListener('click', function () { deepLookup(looked); });
+          isbnStatus.appendChild(document.createTextNode(' '));
+          isbnStatus.appendChild(deep);
+        }
+        return;
+      }
+      var filled = [], kept = [];
+      FILL.forEach(function (k) {
+        var f = field(k);
+        if (!f) return;
+        var found = d[k] == null ? '' : String(d[k]).trim();
+        var cur = f.value.trim();
+        var typed = cur && cur !== String(lastFill[k] || '').trim();
+        if (!found) { if (cur && !typed) setField(k, ''); return; } // from an earlier lookup, for another book
+        if (cur === found) { lastFill[k] = found; return; }
+        if (typed) { kept.push(k); return; }
+        setField(k, found); filled.push(k);
+      });
+      var aud = audChosen();
+      if (d.audiences && d.audiences.length && !audTouched && (aud.length !== 1 || aud[0] === 'Adults' || aud[0] === 'Everyone')) audSet(d.audiences);
+      // the subjects help the category suggestions; with none chosen yet, suggest them now
+      if (window.HTGCats) { window.HTGCats.subjects = d.subjects || []; if (!window.HTGCats.chosen().length) window.HTGCats.suggest(true); }
+      if (d.isbn) field('isbn').value = isbnPretty(d.isbn);
+      if (d.cover_url && !coverData.value) {
+        coverUrl.value = d.cover_url;
+        var img = el('img', { class: 'cover cover-lg', src: d.cover_url, alt: 'Cover found online' });
+        img.onerror = function () { coverUrl.value = ''; img.remove(); };
+        preview.innerHTML = '';
+        preview.appendChild(img);
+      }
+      isbnStatus.textContent = '';
+      isbnStatus.appendChild(document.createTextNode((filled.length ? 'Filled in the ' + listWords(filled) + (d.title ? ' for “' + d.title + '”' : '') + '. Check it over before saving.'
+        : 'Found “' + (d.title || 'the book') + '”.') + (d.sources ? ' (From ' + d.sources + '.)' : '')));
+      if (kept.length) {
+        var keep = {};
+        kept.forEach(function (k) { keep[k] = String(d[k]).trim(); });
+        isbnStatus.appendChild(document.createTextNode(' You had already typed the ' + listWords(kept) + ', so ' + (kept.length > 1 ? 'those were' : 'that was') + ' left alone. '));
+        var use = el('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'Use what was found instead' });
+        use.addEventListener('click', function () { Object.keys(keep).forEach(function (k) { setField(k, keep[k]); }); use.remove(); });
+        isbnStatus.appendChild(use);
+      }
+      if (d.duplicate) isbnStatus.appendChild(dupNote(d.duplicate));
+    };
+    // "Retrieve this info from the internet": a deeper web search, up to about a minute and a half
+    var deepLookup = function (isbn) {
+      lookupBtn.disabled = true;
+      isbnStatus.textContent = 'Searching the internet more thoroughly. This can take up to a minute and a half; you can fill in other fields while you wait.';
+      var t2 = setTimeout(function () { isbnStatus.textContent = 'Still searching the internet… almost done.'; }, 50000);
+      fetch('/admin/books/lookup', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, Accept: 'application/json' },
+        body: JSON.stringify({ isbn: isbn, deep: true }),
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { clearTimeout(t2); showResult(d); })
+        .catch(function () { clearTimeout(t2); isbnStatus.textContent = 'The internet search didn’t answer. Try again in a minute, or type the details from the cover.'; })
+        .then(function () { lookupBtn.disabled = false; });
+    };
     lookupBtn.addEventListener('click', function () {
       var isbn = field('isbn').value.trim();
       if (!isbn) { isbnStatus.textContent = 'Type the ISBN first.'; field('isbn').focus(); return; }
@@ -430,56 +506,7 @@
         .then(function (r) { return r.json(); })
         .then(function (d) {
           stopWait();
-          if (d.error) {
-            isbnStatus.textContent = d.error;
-            // not in any database: the publisher from the ISBN's prefix, and a web search for the title
-            if (d.publisher && field('publisher') && !field('publisher').value.trim()) setField('publisher', d.publisher);
-            if (d.search_url) {
-              var web = document.createElement('a');
-              web.href = d.search_url; web.target = '_blank'; web.rel = 'noopener';
-              web.textContent = 'Search the web for this ISBN';
-              isbnStatus.appendChild(document.createTextNode(' '));
-              isbnStatus.appendChild(web);
-            }
-            if (d.duplicate) isbnStatus.appendChild(dupNote(d.duplicate));
-            return;
-          }
-          var filled = [], kept = [];
-          FILL.forEach(function (k) {
-            var f = field(k);
-            if (!f) return;
-            var found = d[k] == null ? '' : String(d[k]).trim();
-            var cur = f.value.trim();
-            var typed = cur && cur !== String(lastFill[k] || '').trim();
-            if (!found) { if (cur && !typed) setField(k, ''); return; } // from an earlier lookup, for another book
-            if (cur === found) { lastFill[k] = found; return; }
-            if (typed) { kept.push(k); return; }
-            setField(k, found); filled.push(k);
-          });
-          var aud = audChosen();
-          if (d.audiences && d.audiences.length && !audTouched && (aud.length !== 1 || aud[0] === 'Adults' || aud[0] === 'Everyone')) audSet(d.audiences);
-          // the subjects help the category suggestions; with none chosen yet, suggest them now
-          if (window.HTGCats) { window.HTGCats.subjects = d.subjects || []; if (!window.HTGCats.chosen().length) window.HTGCats.suggest(true); }
-          if (d.isbn) field('isbn').value = isbnPretty(d.isbn);
-          if (d.cover_url && !coverData.value) {
-            coverUrl.value = d.cover_url;
-            var img = el('img', { class: 'cover cover-lg', src: d.cover_url, alt: 'Cover found online' });
-            img.onerror = function () { coverUrl.value = ''; img.remove(); };
-            preview.innerHTML = '';
-            preview.appendChild(img);
-          }
-          isbnStatus.textContent = '';
-          isbnStatus.appendChild(document.createTextNode((filled.length ? 'Filled in the ' + listWords(filled) + (d.title ? ' for “' + d.title + '”' : '') + '. Check it over before saving.'
-            : 'Found “' + (d.title || 'the book') + '”.') + (d.sources ? ' (From ' + d.sources + '.)' : '')));
-          if (kept.length) {
-            var keep = {};
-            kept.forEach(function (k) { keep[k] = String(d[k]).trim(); });
-            isbnStatus.appendChild(document.createTextNode(' You had already typed the ' + listWords(kept) + ', so ' + (kept.length > 1 ? 'those were' : 'that was') + ' left alone. '));
-            var use = el('button', { type: 'button', class: 'btn btn-quiet btn-small', text: 'Use what was found instead' });
-            use.addEventListener('click', function () { Object.keys(keep).forEach(function (k) { setField(k, keep[k]); }); use.remove(); });
-            isbnStatus.appendChild(use);
-          }
-          if (d.duplicate) isbnStatus.appendChild(dupNote(d.duplicate));
+          showResult(d);
         })
         .catch(function () { stopWait(); isbnStatus.textContent = 'The lookup didn’t work. You can type the details in yourself.'; })
         .then(function () { stopWait(); lookupBtn.disabled = false; });

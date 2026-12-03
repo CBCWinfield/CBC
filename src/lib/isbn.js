@@ -194,15 +194,15 @@ function searchedOf(c) {
   return { searched, urls, keys: `grounding has ${Object.keys(g).join(',') || 'nothing'}` };
 }
 const normTitle = (t) => String(t || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
-async function askModel(m, key, ask, post) {
+async function askModel(m, key, ask, post, deep) {
   let r;
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`;
   const body = (thinking) => ({ contents: [{ parts: [{ text: ask }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0, ...(thinking ? { thinkingConfig: thinking } : {}) } });
   try {
     // Long thinking made the searches run past 80 seconds (1 Dec 2026); a short think is plenty to read a listing.
     // A model that doesn't take the setting is asked again without it.
-    r = await post(url, body({ thinkingLevel: 'minimal' }));
-    if (r && r.error && r.error.code === 400) r = await post(url, body({ thinkingBudget: 0 }));
+    r = await post(url, body({ thinkingLevel: deep ? 'high' : 'minimal' }));
+    if (r && r.error && r.error.code === 400) r = await post(url, body({ thinkingBudget: deep ? 8192 : 0 }));
     if (r && r.error && r.error.code === 400) r = await post(url, body(null));
   } catch (e) { return { m, note: `${m}: ${String((e && e.message) || e).slice(0, 120)}` }; }
   if (!r || r.error) return { m, note: `${m}: ${r && r.error ? `${r.error.code} ${String(r.error.message || '').slice(0, 120)}` : 'no answer'}` };
@@ -216,7 +216,9 @@ async function askModel(m, key, ask, post) {
   try { j = m2 ? JSON.parse(m2[0]) : null; } catch { j = null; }
   return { m, note, j, searched: s.searched };
 }
-async function fromWeb(isbn13, post = postJson) {
+// deep: the "Retrieve this info from the internet" button, for a book the first lookup missed. Bigger models, more
+// thinking, a search in several ways; it takes longer, and is cut off at 85 seconds (Cloudflare drops at 100).
+async function fromWeb(isbn13, post = postJson, { deep = false, limitMs = deep ? 85000 : 0 } = {}) {
   // the library's Google key (GOOGLE_BOOKS_KEY) once the Gemini API is allowed on it, or a key of its own
   const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_BOOKS_KEY;
   if (!key) return null;
@@ -224,10 +226,11 @@ async function fromWeb(isbn13, post = postJson) {
   const ask = `Use Google Search now to look up the book with ISBN ${isbn13}${isbn10 ? ` (ISBN-10 ${isbn10})` : ''}. ` +
     'Find the exact book that this ISBN belongs to, from a store, publisher or library listing that shows this ISBN. ' +
     'Answer with only one line of JSON and nothing else: {"found":true,"isbn_seen":"the ISBN as printed in the listing","title":"","subtitle":"","authors":[""],"publisher":"","year":0,"pages":0,"series":"","description":"one or two sentences from the listing"}. ' +
+    (deep ? `Search more than one way: the ISBN-13, the ISBN-10, the ISBN with hyphens, and with words like "book" or "ISBN"; check stores such as Christianbook, Amazon, ThriftBooks, AbeBooks, Barnes & Noble, eBay and the publisher's own site. ` : '') +
     'If no listing shows this exact ISBN, answer {"found":false}. Never guess.';
   // Google retires model names (gemini-2.5-flash refused new keys on 1 Dec 2026). All are asked at once: one search
   // can take over a minute (the Michael Youssef book ran out of time on 1 Dec 2026), and the first good answer wins.
-  const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest'].filter(Boolean))];
+  const models = [...new Set([process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', ...(deep ? ['gemini-3.8-pro', 'gemini-pro-latest'] : [])].filter(Boolean))];
   const usable = (a) => {
     const j = a && a.j;
     if (!j || !j.found || !j.title) return false;
@@ -237,6 +240,7 @@ async function fromWeb(isbn13, post = postJson) {
   const answers = [];
   const best = await new Promise((resolve) => {
     let left = models.length;
+    if (limitMs) setTimeout(() => check(true), limitMs);
     const check = (final) => {
       const searched = answers.find((a) => a.searched && usable(a));
       if (searched) return resolve(searched);
@@ -244,10 +248,11 @@ async function fromWeb(isbn13, post = postJson) {
       const plain = answers.filter((a) => usable(a) && clean(a.j.isbn_seen || '') && normTitle(a.j.title));
       const pair = plain.find((a, i) => plain.some((b, k) => k !== i && normTitle(b.j.title) === normTitle(a.j.title)));
       if (pair) return resolve(pair);
-      if (final) resolve(null);
+      // asked for by hand, with the book in hand to check against: one answer showing this exact ISBN will do
+      if (final) resolve(deep ? plain[0] || null : null);
     };
     for (const m of models) {
-      askModel(m, key, ask, post).then((a) => { answers.push(a); left--; check(left === 0); }, () => { left--; check(left === 0); });
+      askModel(m, key, ask, post, deep).then((a) => { answers.push(a); left--; check(left === 0); }, () => { left--; check(left === 0); });
     }
   });
   webNote.last = answers.map((a) => a.note).join(' / ') + (best ? ` / kept ${best.m}` : '');
@@ -396,11 +401,29 @@ function audiencesFrom(gb, subjects) {
 }
 
 const webCache = new Map();
-async function lookup(raw, { get = getJson, getT = getText, google = null } = {}) {
+function webResult(isbn, web) {
+  const d = web.description || '';
+  return {
+    isbn, title: web.title, subtitle: web.subtitle || '', series: web.series || '',
+    short_description: ((d.match(/^[\s\S]{20,160}?[.!?](?=\s|$)/) || [])[0] || '').trim(),
+    detail_illustrator: '', detail_reading_level: '', author: tidyAuthors(web.authors || []).join(', '),
+    publisher: web.publisher || publisherOf(isbn) || '', published_year: web.year || null, pages: web.pages || null,
+    description: d, category: '', subjects: [], audiences: [], audience: '', tags: '', cover_url: '',
+    web: true, sources: 'a Google web search (check it against the book in hand)',
+  };
+}
+async function lookup(raw, { get = getJson, getT = getText, google = null, deep = false, post = postJson } = {}) {
   const typed = validIsbn(raw);
   if (!typed) return { error: isbnProblem(raw) };
   const isbn = to13(typed);
   const safe = (p) => p.catch(() => null);
+  if (deep) {
+    const web = await safe(fromWeb(isbn, post, { deep: true }));
+    if (web && web.title) { webCache.set(isbn, { at: Date.now(), r: web }); return webResult(isbn, web); }
+    const publisher = publisherOf(isbn);
+    return { error: `The deeper internet search didn’t find this ISBN either. Check the number on the book, or type the details from the cover.`,
+      publisher: publisher || '', search_url: `https://www.google.com/search?q=${encodeURIComponent('ISBN ' + isbn)}`, deep: true };
+  }
   // Everything starts at once (faster, 1 Dec 2026): the catalogs, the Library of Congress, and the web search, which
   // is only waited for when no catalog has the book. A web answer is remembered a day, so a second copy is instant.
   const webP = webCache.has(isbn) && Date.now() - webCache.get(isbn).at < 24 * 3600 * 1000 ? Promise.resolve(webCache.get(isbn).r)
@@ -422,17 +445,7 @@ async function lookup(raw, { get = getJson, getT = getText, google = null } = {}
   if (!ol && !gb) {
     // Last: a Google search through Gemini (free key, GEMINI_API_KEY), for books no database lists but stores do.
     const web = await webP;
-    if (web && web.title) {
-      const d = web.description || '';
-      return {
-        isbn, title: web.title, subtitle: web.subtitle || '', series: web.series || '',
-        short_description: ((d.match(/^[\s\S]{20,160}?[.!?](?=\s|$)/) || [])[0] || '').trim(),
-        detail_illustrator: '', detail_reading_level: '', author: tidyAuthors(web.authors || []).join(', '),
-        publisher: web.publisher || publisherOf(isbn) || '', published_year: web.year || null, pages: web.pages || null,
-        description: d, category: '', subjects: [], audiences: [], audience: '', tags: '', cover_url: '',
-        web: true, sources: 'a Google web search (check it against the book in hand)',
-      };
-    }
+    if (web && web.title) return webResult(isbn, web);
     const publisher = publisherOf(isbn);
     return {
       error: `No book database has this ISBN yet${publisher ? ` (the number belongs to ${publisher}, so that's filled in)` : ''}. Check the number and try again, search the web for it, or ask the site admin; the title can also be typed from the cover.`,

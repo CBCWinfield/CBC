@@ -488,3 +488,19 @@ test('fromWeb: a Gemini answer counts when it searched, or when two models agree
     assert.strictEqual(await isbnLib.fromWeb('9781404116719', async () => { throw new Error('timeout'); }), null);
   } finally { if (old === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = old; }
 });
+
+test('lookup deep: the "Retrieve this info from the internet" button trusts one answer showing the exact ISBN', async () => {
+  const isbnLib = require('../src/lib/isbn');
+  const old = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test';
+  const ans = (o) => ({ candidates: [{ content: { parts: [{ text: JSON.stringify(o) }] } }] });
+  try {
+    const bodies = [];
+    const r = await isbnLib.lookup('9781404121058', { deep: true, post: async (u, b) => { bodies.push(b); return u.includes('pro') ? ans({ found: true, isbn_seen: '978-1-4041-2105-8', title: 'Test Book', authors: ['A. Writer'] }) : ans({ found: false }); } });
+    assert.strictEqual(r.title, 'Test Book');
+    assert.strictEqual(r.publisher, 'Thomas Nelson');
+    assert.ok(bodies.some((b) => b.generationConfig.thinkingConfig && b.generationConfig.thinkingConfig.thinkingLevel === 'high'));
+    const miss = await isbnLib.lookup('9781404121050', { deep: true, post: async () => ans({ found: false }) }).catch(() => null);
+    assert.ok(!miss || miss.error);
+  } finally { if (old === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = old; }
+});
