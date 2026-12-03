@@ -6,9 +6,9 @@ jobs:
     steps:
       - run: |
           J=$(curl -s https://heartturn-accounts.onrender.com/bible/licensed/ESV/audio/JHN/3)
-          echo "R1 $(echo "$J" | head -c 160)"
           U=$(echo "$J" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
-          echo "R2 $(curl -s -o /tmp/a.mp3 -w '%{http_code} %{content_type} %{size_download}' "$U")"
-          echo "R3 $(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)"
-          A=$(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)
-          echo "R4 $(curl -s "https://www.heartturnglobal.org$A" | grep -c 'Crossway’s audio')"
+          echo "R1 $U"
+          echo "R2 $(curl -sL -o /tmp/a.mp3 -w '%{http_code} %{content_type} %{size_download} %{url_effective}' "$U")"
+          echo "R3 $(curl -sI -H 'Origin: https://www.heartturnglobal.org' "$U" | tr -d '\r' | grep -i '^location\|^access-control' | tr '\n' ' ')"
+          echo "R4 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'bible/licensed/ESV/audio')"
+          echo "R5 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'bible/licensed/ESV/audio')"
