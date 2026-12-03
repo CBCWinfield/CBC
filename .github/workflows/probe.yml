@@ -5,9 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in $(seq 1 16); do
+          for i in $(seq 1 25); do
             S=$(curl -sL -o /tmp/t.pdf -w '%{size_download}' https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB.pdf)
             echo "Z R1 $S"
-            [ "$S" != "6140507" ] && break
+            [ "$S" = "6268948" ] && break
             sleep 60
           done
