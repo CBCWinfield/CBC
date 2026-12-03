@@ -5,5 +5,4 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          C=$(curl -s "https://www.heartturnglobal.org/?x=$RANDOM" | grep -o '/assets/home.css?v=[a-z0-9]*' | head -1)
-          echo "R1 $C $(curl -s "https://www.heartturnglobal.org$C" | grep -c 'hx-grid > \* { min-width: 0; }')"
+          echo "R1 $(curl -s https://heartturn-accounts.onrender.com/bible/licensed | head -c 600)"
