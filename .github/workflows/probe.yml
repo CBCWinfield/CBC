@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R1 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'bx-tw-hl')"
-          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'bx-tw-hl')"
+          echo "R1 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'A note from Heart Turn Global')"
+          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'A note from Heart Turn Global')"
