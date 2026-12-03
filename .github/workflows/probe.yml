@@ -5,7 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R1 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'Who holds the rights')"
-          P=$(curl -s "https://www.heartturnglobal.org/your-voice-bible/?x=$RANDOM")
-          J=$(echo "$P" | grep -o '/assets/voicebible.js?v=[a-z0-9]*' | head -1)
-          echo "R2 $J $(curl -s "https://www.heartturnglobal.org$J" | grep -c 'American Bible Society')"
+          echo "R1 $(curl -sI "https://www.heartturnglobal.org/bible/app.js?v=140" | tr -d '\r' | grep -i '^cache-control\|^age\|^cf-cache\|^etag' | tr '\n' ' ')"
+          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o 'app.js?v=[a-z0-9]*\|sw.js\|serviceWorker' | sort -u | tr '\n' ' ')"
