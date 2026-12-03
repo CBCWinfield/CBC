@@ -5,6 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 120
-          A=$(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)
-          echo "R1 $A $(curl -s "https://www.heartturnglobal.org$A" | grep -c 'text.slice(0, 40000)')"
+          for i in 1 2 3; do
+            echo "Z R1 $(curl -s https://heartturnglobal.com/bible/translations/ | grep -o 'Whole New Testament</td><td>[0-9.]*%' | head -1)"
+            V=$(curl -s https://heartturnglobal.com/bible/ | grep -o 'app.js?v=[a-z0-9]*' | head -1)
+            echo "Z R2 $V $(curl -s https://heartturnglobal.com/bible/$V | grep -c 'data-vercmp')"
+            echo "Z R3 $(curl -s -o /dev/null -w '%{http_code}' https://heartturnglobal.com/bible/variants/JHN.json)"
+            sleep 60
+          done
