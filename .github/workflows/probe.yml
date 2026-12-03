@@ -5,9 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in $(seq 1 25); do
-            S=$(curl -sL -o /tmp/t.pdf -w '%{size_download}' https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB.pdf)
-            echo "Z R1 $S"
-            [ "$S" = "6268948" ] && break
-            sleep 60
+          for i in $(seq 1 10); do
+            curl -sL https://www.heartturnglobal.org/bible/ -o /tmp/b; V=$(grep -o 'app.js?v=[a-z0-9]*' /tmp/b | head -1)
+            N=$(curl -sL "https://www.heartturnglobal.org/bible/$V" | grep -c 'bx-tnav')
+            echo "Z R1 $V $N"
+            [ "$N" != "0" ] && break
+            sleep 45
           done
