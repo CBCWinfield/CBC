@@ -5,6 +5,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          sleep 100
+          sleep 120
           A=$(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)
-          echo "R1 $A $(curl -s "https://www.heartturnglobal.org$A" | grep -c "withOwnAudio('TAB', b, c, cur)")"
+          J=$(curl -s "https://www.heartturnglobal.org$A")
+          echo "R1 $A buttons-gone=$(echo "$J" | grep -c 'data-listen-in=\"ESV\"') keep=$(echo "$J" | grep -c 'Keep listening to The Accurate Bible')"
