@@ -5,9 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB.pdf https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB-readers-edition.pdf https://www.heartturnglobal.org/bible/translations/ https://www.heartturnglobal.org/bible/variants/JHN.json https://www.heartturnglobal.org/bible/ https://www.heartturnglobal.org/bible/translations/; do
-            echo "Z R1 $u $(curl -sL -o /tmp/x -w '%{http_code} %{size_download} %{url_effective}' $u)"
+          for i in $(seq 1 16); do
+            S=$(curl -sL -o /tmp/t.pdf -w '%{size_download}' https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB.pdf)
+            echo "Z R1 $S"
+            [ "$S" != "6140507" ] && break
+            sleep 60
           done
-          curl -sL https://www.heartturnglobal.org/bible/ -o /tmp/b; V=$(grep -o 'app.js?v=[a-z0-9]*' /tmp/b | head -1)
-          echo "Z R2 $V $(curl -sL https://www.heartturnglobal.org/bible/$V | grep -c 'data-vercmp')"
-          echo "Z R3 $(curl -sL https://www.heartturnglobal.org/bible/translations/ | grep -o 'Whole New Testament</td><td>[0-9.]*%')"
