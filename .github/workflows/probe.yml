@@ -7,5 +7,4 @@ jobs:
       - run: |
           sleep 120
           A=$(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)
-          J=$(curl -s "https://www.heartturnglobal.org$A")
-          echo "R1 $A buttons-gone=$(echo "$J" | grep -c 'data-listen-in=\"ESV\"') keep=$(echo "$J" | grep -c 'Keep listening to The Accurate Bible')"
+          echo "R1 $A $(curl -s "https://www.heartturnglobal.org$A" | grep -c 'text.slice(0, 40000)')"
