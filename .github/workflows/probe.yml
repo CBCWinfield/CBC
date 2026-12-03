@@ -5,10 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          J=$(curl -s https://heartturn-accounts.onrender.com/bible/licensed/ESV/audio/JHN/3)
-          U=$(echo "$J" | sed -n 's/.*"url":"\([^"]*\)".*/\1/p')
-          echo "R1 $U"
-          echo "R2 $(curl -sL -o /tmp/a.mp3 -w '%{http_code} %{content_type} %{size_download} %{url_effective}' "$U")"
-          echo "R3 $(curl -sI -H 'Origin: https://www.heartturnglobal.org' "$U" | tr -d '\r' | grep -i '^location\|^access-control' | tr '\n' ' ')"
-          echo "R4 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'bible/licensed/ESV/audio')"
-          echo "R5 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140" | grep -c 'bible/licensed/ESV/audio')"
+          echo "R1 $(curl -s "https://www.heartturnglobal.org/bible/search-terms.js?v=4" | grep -c 'Fulfilled in Christ, once for all')"
+          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/app.js?v=140&x=$RANDOM" | grep -c 'search-terms.js?v=4')"
