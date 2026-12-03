@@ -5,5 +5,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R1 $(curl -sI "https://www.heartturnglobal.org/bible/app.js?v=140" | tr -d '\r' | grep -i '^cache-control\|^age\|^cf-cache\|^etag' | tr '\n' ' ')"
-          echo "R2 $(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o 'app.js?v=[a-z0-9]*\|sw.js\|serviceWorker' | sort -u | tr '\n' ' ')"
+          A=$(curl -s "https://www.heartturnglobal.org/bible/?x=$RANDOM" | grep -o '/bible/app.js?v=[a-z0-9]*' | head -1)
+          echo "R1 $A $(curl -s "https://www.heartturnglobal.org$A" | grep -c "lic(ST.tr) && ST.tr !== 'ESV') return licNoAudio")"
