@@ -5,7 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for u in https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB.pdf https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB-readers-edition.pdf https://heartturnglobal.com/bible/translations/ https://heartturnglobal.com/bible/variants/JHN.json https://heartturnglobal.com/bible/ https://www.heartturnglobal.com/bible/translations/; do
+          for u in https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB.pdf https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/books/TAB-readers-edition.pdf https://www.heartturnglobal.org/bible/translations/ https://www.heartturnglobal.org/bible/variants/JHN.json https://www.heartturnglobal.org/bible/ https://www.heartturnglobal.org/bible/translations/; do
             echo "Z R1 $u $(curl -sL -o /tmp/x -w '%{http_code} %{size_download} %{url_effective}' $u)"
           done
-          echo "Z R2 $(grep -o 'app.js?v=[a-z0-9]*' /tmp/x | head -1)"
+          curl -sL https://www.heartturnglobal.org/bible/ -o /tmp/b; V=$(grep -o 'app.js?v=[a-z0-9]*' /tmp/b | head -1)
+          echo "Z R2 $V $(curl -sL https://www.heartturnglobal.org/bible/$V | grep -c 'data-vercmp')"
+          echo "Z R3 $(curl -sL https://www.heartturnglobal.org/bible/translations/ | grep -o 'Whole New Testament</td><td>[0-9.]*%')"
