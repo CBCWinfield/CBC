@@ -6,7 +6,8 @@ jobs:
     steps:
       - run: |
           for i in $(seq 1 8); do
-            N=$(curl -sL "https://www.heartturnglobal.org/admin/admin.js?t=$i" | grep -c 'data-cskeys' || true)
-            K=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://heartturn-accounts.onrender.com/admin/originality/keys)
-            echo "Z R1 $N $K"; [ "$N" != "0" ] && break; sleep 45
+            A=$(curl -s -o /dev/null -w '%{http_code}' "https://www.heartturnglobal.org/berean-bible-academy/languages/")
+            B=$(curl -s -o /dev/null -w '%{http_code}' "https://www.heartturnglobal.org/berean-bible-academy/languages/data/hbo-GEN-1.json")
+            C=$(curl -sL "https://www.heartturnglobal.org/berean-bible-academy/languages/lab-data.js?t=$i" | grep -c "prefer:" || true)
+            echo "Z R1 $A $B $C"; [ "$C" != "0" ] && break; sleep 45
           done
