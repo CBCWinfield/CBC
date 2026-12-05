@@ -5,10 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in $(seq 1 10); do
-            B="https://heartturn-design-preview.onrender.com"
-            A=$(curl -s -o /dev/null -w '%{http_code}' $B/)
-            C=$(curl -sL $B/berean-bible-academy/languages/ | grep -c "secbar" || true)
-            D=$(curl -s -o /dev/null -w '%{http_code}' $B/bible/)
-            echo "Z R1 $A $C $D"; [ "$C" != "0" ] && break; sleep 30
+          for u in https://heartturnglobal.org/ https://www.heartturnglobal.org/ http://heartturnglobal.org/ https://www.heartturnglobal.org/robots.txt https://www.heartturnglobal.org/sitemap.xml https://www.heartturnglobal.org/about-us https://www.heartturnglobal.org/blog https://www.heartturnglobal.org/contact https://www.heartturnglobal.org/services; do
+            echo "Z R1 $u $(curl -s -o /dev/null -w '%{http_code} -> %{redirect_url} srv:' $u) $(curl -sI $u | grep -i '^server:\|^x-wix' | tr -d '\r' | tr '\n' ' ')"
           done
+          echo "Z R2 $(curl -sL https://www.heartturnglobal.org/robots.txt | head -20 | tr '\n' '|')"
+          echo "Z R3 $(curl -sL https://www.heartturnglobal.org/sitemap.xml | grep -c '<loc>')"
+          echo "Z R4 $(dig +short heartturnglobal.org A | tr '\n' ' ') / $(dig +short www.heartturnglobal.org | tr '\n' ' ')"
