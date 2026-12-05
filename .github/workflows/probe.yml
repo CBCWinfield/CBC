@@ -4,13 +4,7 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-        with: { ref: probe-isbn }
       - run: |
-          A=https://heartturn-accounts.onrender.com
-          R=$(curl -s -m 60 -X POST -H 'Content-Type: application/json' -H 'Origin: https://www.heartturnglobal.org' --data-binary @post.json $A/v/new)
-          echo "new: $R"
-          U=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("url",""))')
-          echo "page:"; curl -s -m 30 "$U" | grep -o '<meta property="og:[a-z:]*" content="[^"]*"\|url=[^"]*' | head -12
-          IMG=$(curl -s "$U" | grep -o 'og:image" content="[^"]*' | head -1 | sed 's/.*content="//')
-          echo "img: $(curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}' "$IMG")"
+          echo "live wrap: $(curl -s https://www.heartturnglobal.org/bible/bible.css?x=$RANDOM | grep -c 'a mouse can.t swipe' || true)"
+          echo "preview wrap: $(curl -s https://heartturn-design-preview.onrender.com/bible/bible.css?x=$RANDOM | grep -c 'a mouse can.t swipe' || true)"
+          echo "preview send: $(curl -s https://heartturn-design-preview.onrender.com/bible/share.js?x=$RANDOM | grep -c 'hbSendV' || true)"
