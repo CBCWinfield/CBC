@@ -1,8 +1,14 @@
 name: probe
 on: { push: { branches: [probe-isbn] } }
 jobs:
-  t:
+  p:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "Z R1 $(curl -s -o /dev/null -w '%{http_code}' https://aryker55.wixsite.com/heart-turn-global) $(curl -sL https://aryker55.wixsite.com/heart-turn-global | grep -o '<title>[^<]*' | head -1)"
+          B=https://www.heartturnglobal.org
+          echo "app arcgis: $(curl -s $B/bible/app.js?x=$RANDOM | grep -c 'World_Street_Map' || true)"
+          echo "app osm: $(curl -s $B/bible/app.js?x=$RANDOM | grep -c 'tile.openstreetmap' || true)"
+          echo "css nowrap: $(curl -s $B/bible/bible.css?x=$RANDOM | grep -c 'one row you swipe' || true)"
+          echo "maps speak: $(curl -s $B/bible-maps/maps.js?x=$RANDOM | grep -c 'speakOn' || true)"
+          echo "maps arcgis: $(curl -s $B/bible-maps/maps.js?x=$RANDOM | grep -c 'World_Street_Map' || true)"
+          echo "tile: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/6/26/38')"
