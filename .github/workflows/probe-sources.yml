@@ -12,4 +12,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node scripts/probe-sources.js 9781404116719 9781593287726 9781404121058 9781414316802
+      - run: node scripts/probe-sources.js 9781404116719 9781593287726 9781404121058

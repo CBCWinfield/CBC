@@ -1,52 +1,35 @@
-// Which book sites answer a cloud server (like Render) for an ISBN? Run on GitHub Actions; prints one line per try.
+// Bing results for an ISBN from a cloud server, and whether the result pages themselves answer.
 const isbns = process.argv.slice(2);
-const to10 = (s) => { const c = s.slice(3, 12); let t = 0; for (let i = 0; i < 9; i++) t += Number(c[i]) * (10 - i); const k = (11 - (t % 11)) % 11; return c + (k === 10 ? 'X' : k); };
-const SITES = {
-  goodreads: (i) => `https://www.goodreads.com/book/isbn/${i}`,
-  librarything: (i) => `https://www.librarything.com/isbn/${i}`,
-  christianbook: (i) => `https://www.christianbook.com/apps/search?Ntt=${i}`,
-  thriftbooks: (i) => `https://www.thriftbooks.com/browse/?b.search=${i}`,
-  abebooks: (i) => `https://www.abebooks.com/servlet/SearchResults?isbn=${i}`,
-  bookfinder: (i) => `https://www.bookfinder.com/isbn/${i}/`,
-  isbnsearch: (i) => `https://isbnsearch.org/isbn/${i}`,
-  isbndb: (i) => `https://isbndb.com/book/${i}`,
-  biblio: (i) => `https://www.biblio.com/${i}`,
-  bn: (i) => `https://www.barnesandnoble.com/s/${i}`,
-  amazon: (i) => `https://www.amazon.com/dp/${to10(i)}`,
-  ebay: (i) => `https://www.ebay.com/sch/i.html?_nkw=${i}`,
-  bwb: (i) => `https://www.betterworldbooks.com/search/results?q=${i}`,
-  gbooks_html: (i) => `https://books.google.com/books?vid=ISBN${i}`,
-  worldcat: (i) => `https://search.worldcat.org/search?q=bn:${i}`,
-  bing: (i) => `https://www.bing.com/search?q=%22${i}%22`,
-  ddg: (i) => `https://html.duckduckgo.com/html/?q=%22${i}%22`,
-  alibris: (i) => `https://www.alibris.com/booksearch?keyword=${i}`,
-  bam: (i) => `https://www.booksamillion.com/search2?query=${i}`,
-  directtextbook: (i) => `https://www.directtextbook.com/isbn/${i}`,
-  bookscouter: (i) => `https://bookscouter.com/book/${i}`,
-  ol_search: (i) => `https://openlibrary.org/search.json?q=${i}&fields=title,author_name`,
-  walmart: (i) => `https://www.walmart.com/search?q=${i}`,
-  mercari: (i) => `https://www.mercari.com/search/?keyword=${i}`,
-  hpb: (i) => `https://www.hpb.com/search?q=${i}`,
-  booktopia: (i) => `https://www.booktopia.com.au/book/${i}.html`,
-  wob: (i) => `https://www.wob.com/en-us/search?q=${i}`,
-  isbnplus: (i) => `https://isbnplus.com/${i}`,
-};
-const UA = { browser: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36', plain: 'CBC-Library/1.0 (church lending library)' };
+const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+const get = async (url) => { const r = await fetch(url, { headers: { 'User-Agent': UA, Accept: 'text/html,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(15000) }); return { status: r.status, url: r.url, text: await r.text() }; };
+const strip = (h) => h.replace(/<[^>]+>/g, '').replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&#0?39;/g, "'").replace(/&nbsp;|&ensp;|&#183;/g, ' ').replace(/\s+/g, ' ').trim();
 (async () => {
-  for (const [name, f] of Object.entries(SITES)) {
-    for (const i of isbns) {
-      const url = f(i);
-      let line;
-      try {
-        const res = await fetch(url, { headers: { 'User-Agent': UA.browser, Accept: 'text/html,application/json;q=0.9,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9' }, redirect: 'follow', signal: AbortSignal.timeout(15000) });
-        const t = await res.text();
-        const title = ((t.match(/<title[^>]*>([\s\S]{0,140}?)<\/title>/i) || [])[1] || '').replace(/\s+/g, ' ').trim();
-        const og = ((t.match(/property=["']og:title["'][^>]*content=["']([^"']{0,120})/i) || [])[1] || '');
-        const ld = /application\/ld\+json/i.test(t) ? 'ld' : '';
-        const hasIsbn = t.includes(i) ? 'isbn-in-page' : '';
-        line = `${res.status} ${res.url.slice(0, 90)} len=${t.length} ${ld} ${hasIsbn} title="${title}" og="${og}"${name === 'ol_search' ? ' ' + t.slice(0, 160) : ''}`;
-      } catch (e) { line = `ERR ${e.message}`; }
-      console.log(`${name.padEnd(14)} ${i} ${line}`);
+  for (const i of isbns) {
+    for (const q of [`"${i}"`, `ISBN ${i}`]) {
+      const r = await get(`https://www.bing.com/search?q=${encodeURIComponent(q)}&setlang=en-US&cc=US`);
+      const items = r.text.split('<li class="b_algo"').slice(1).map((b) => {
+        const a = b.match(/<h2[^>]*>\s*<a[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/);
+        const p = b.match(/<p[^>]*>([\s\S]*?)<\/p>/) || b.match(/class="b_caption"[^>]*>([\s\S]*?)<\/div>/);
+        return a ? { url: a[1].replace(/&amp;/g, '&'), title: strip(a[2]), snip: p ? strip(p[1]).slice(0, 200) : '' } : null;
+      }).filter(Boolean);
+      console.log(`\n=== ${i} q=${q} status=${r.status} results=${items.length}`);
+      for (const it of items.slice(0, 8)) console.log(`  - ${it.title} | ${it.url.slice(0, 110)} | ${it.snip}`);
+      if (q.startsWith('"')) for (const it of items.slice(0, 5)) {
+        let u = it.url;
+        try {
+          if (/bing\.com\/ck\//.test(u)) { const m = u.match(/[?&]u=a1([^&]+)/); if (m) u = Buffer.from(m[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString(); }
+          const p = await get(u);
+          const og = (p.text.match(/property=["']og:title["'][^>]*content=["']([^"']{0,120})/i) || [])[1] || '';
+          const ld = (p.text.match(/"@type"\s*:\s*"(Book|Product)"/) || [])[1] || '';
+          console.log(`    fetch ${p.status} ${u.slice(0, 90)} len=${p.text.length} ld=${ld} isbn=${p.text.includes(i)} og="${og}"`);
+        } catch (e) { console.log(`    fetch ERR ${u.slice(0, 90)} ${e.message}`); }
+      }
     }
+  }
+  // AbeBooks result counts
+  for (const i of isbns) {
+    const r = await get(`https://www.abebooks.com/servlet/SearchResults?isbn=${i}`);
+    const n = (r.text.match(/data-cy="listing-title"[^>]*>([\s\S]{0,150}?)</) || [])[1];
+    console.log(`abebooks ${i} first listing: ${n ? strip(n) : '(none)'} | ${(r.text.match(/(\d[\d,]*) results?/) || [])[0] || ''}`);
   }
 })();
