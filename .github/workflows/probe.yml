@@ -5,8 +5,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for i in $(seq 1 8); do
-            A=$(curl -sL "https://www.heartturnglobal.org/berean-bible-academy/languages/lab-data.js?t=$i" | grep -c "GREEK_ENDINGS" || true)
-            B=$(curl -sL "https://www.heartturnglobal.org/berean-bible-academy/languages/data/vocab.json?t=$i" | grep -c "cover1000" || true)
-            echo "Z R1 $A $B"; [ "$A" != "0" ] && [ "$B" != "0" ] && break; sleep 45
+          for i in $(seq 1 10); do
+            B="https://heartturn-design-preview.onrender.com"
+            A=$(curl -s -o /dev/null -w '%{http_code}' $B/)
+            C=$(curl -sL $B/berean-bible-academy/languages/ | grep -c "secbar" || true)
+            D=$(curl -s -o /dev/null -w '%{http_code}' $B/bible/)
+            echo "Z R1 $A $C $D"; [ "$C" != "0" ] && break; sleep 30
           done
