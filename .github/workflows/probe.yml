@@ -8,6 +8,6 @@ jobs:
           for i in $(seq 1 8); do
             A=$(curl -sL "https://www.heartturnglobal.org/bible/book-context.json?t=$i" | grep -c "Theophilus" || true)
             V=$(curl -sL https://www.heartturnglobal.org/bible/ | grep -o 'app.js?v=[a-z0-9]*' | head -1)
-            B=$(curl -sL "https://www.heartturnglobal.org/bible/$V" | grep -c "biContext" || true)
+            B=$(curl -sL "https://www.heartturnglobal.org/bible/$V" | grep -c "bx-hoverw" || true)
             echo "Z R1 $A $B"; [ "$A" != "0" ] && break; sleep 45
           done
