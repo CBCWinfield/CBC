@@ -51,6 +51,29 @@ app.use(async (req, res, next) => {
         illustrator: r.detail_illustrator, reading_level: r.detail_reading_level, publisher: r.publisher, year: r.published_year,
         pages: r.pages, description: (r.description || '').slice(0, 200), cover: r.cover_url } });
   }
+  // Is Gemini's Google search working on this key? (4 Dec 2026: every book answer came back without a search.)
+  // Asks each model a question only a search can answer, with each way of switching search on; remembered 10 minutes.
+  if (req.path === '/healthz/gemini') {
+    const key = process.env.GEMINI_API_KEY || process.env.GOOGLE_BOOKS_KEY;
+    if (!key) return res.json({ ok: false, note: 'No GEMINI_API_KEY.' });
+    if (!app.geminiProbe || Date.now() - app.geminiProbe.at > 10 * 60 * 1000) {
+      const q = 'Search Google: what are two news headlines from today? Answer in one short line.';
+      const tries = [];
+      for (const m of ['gemini-3.8-flash', 'gemini-flash-latest']) for (const [label, tools] of [['google_search', [{ google_search: {} }]], ['googleSearch', [{ googleSearch: {} }]]]) {
+        tries.push(fetch(`https://generativelanguage.googleapis.com/v1beta/models/${m}:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(60000),
+          body: JSON.stringify({ contents: [{ parts: [{ text: q }] }], tools }),
+        }).then((r) => r.json()).then((j) => {
+          const c = j.candidates && j.candidates[0];
+          const g = c && c.groundingMetadata;
+          return { model: m, tool: label, error: j.error ? `${j.error.code} ${String(j.error.message || '').slice(0, 160)}` : undefined,
+            grounding: g ? Object.keys(g) : null, queries: g && g.webSearchQueries, answer: c && c.content && (c.content.parts || []).map((p) => p.text || '').join('').slice(0, 200) };
+        }).catch((e) => ({ model: m, tool: label, error: String(e.message || e).slice(0, 160) })));
+      }
+      app.geminiProbe = { at: Date.now(), results: await Promise.all(tries) };
+    }
+    return res.json({ checked: new Date(app.geminiProbe.at).toISOString(), searched: app.geminiProbe.results.some((r) => r.grounding), results: app.geminiProbe.results });
+  }
   if (req.path === '/healthz/site-check') { const r = require('./site-check-job').last(); return res.json(r ? { ok: !r.problems.length, ...r } : { ok: null, note: 'No check yet since the last restart; it runs each morning after 7.' }); }
   await next();
 });
