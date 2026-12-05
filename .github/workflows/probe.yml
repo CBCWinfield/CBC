@@ -5,21 +5,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://www.heartturnglobal.org
-          echo "R thead(new=1): $(curl -s $B/bible/app.js?x=$RANDOM | grep -c 'bx-thead' || true)"
-          echo "R secbar(new=1): $(curl -s $B/assets/site.css?x=$RANDOM | grep -c 'header.secbar.secbar' || true)"
-          echo "R home: $(curl -s -o /dev/null -w '%{http_code}' $B/)"
-      - run: |
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
           cat > t.js <<'J'
           const { chromium } = require(process.env.NODE_PATH + '/playwright');
           (async () => {
             const b = await chromium.launch();
-            for (const [w, path] of [[1300, '/'], [1300, '/bible/'], [390, '/'], [1300, '/berean-bible-academy/']]) {
+            for (const [w, path] of [[1300, '/'], [1300, '/bible/'], [1300, '/berean-bible-academy/'], [390, '/'], [390, '/bible/']]) {
               const p = await b.newPage({ viewport: { width: w, height: 850 } });
-              await p.goto('https://www.heartturnglobal.org' + path, { waitUntil: 'load' }); await p.waitForTimeout(2500);
-              const r = await p.evaluate(() => [...document.querySelectorAll('header a[href], nav a[href]')].filter(a => a.offsetParent && a.getBoundingClientRect().width).slice(0, 12).map(a => { const q = a.getBoundingClientRect(); const top = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return (a.textContent.trim().slice(0, 18) || a.getAttribute('aria-label') || '?') + ':' + (top && (top === a || a.contains(top)) ? 'ok' : 'BLOCKED by ' + (top ? top.tagName + '.' + top.className : 'none')); }));
-              console.log('R', w, path, JSON.stringify(r));
+              const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 120)));
+              await p.goto('https://www.heartturnglobal.org' + path, { waitUntil: 'load' }); await p.waitForTimeout(3000);
+              const sw = await p.evaluate(async () => navigator.serviceWorker ? (await navigator.serviceWorker.getRegistrations()).map(r => r.active && r.active.scriptURL).join(',') : '');
+              const links = await p.evaluate(() => [...document.querySelectorAll('header a[href]')].filter(a => a.offsetParent).map(a => a.textContent.trim().slice(0, 18)).filter(Boolean));
+              const out = [];
+              for (const name of links.slice(0, 8)) {
+                const before = p.url();
+                try {
+                  const a = p.locator('header a[href]', { hasText: name }).first();
+                  await a.click({ timeout: 5000 }); await p.waitForTimeout(2500);
+                  out.push(name + (p.url() !== before ? ' -> ' + p.url().replace('https://www.heartturnglobal.org', '') : ' NO-NAV'));
+                } catch (e) { out.push(name + ' ERR ' + e.message.split('\n')[0].slice(0, 80)); }
+                await p.goto('https://www.heartturnglobal.org' + path, { waitUntil: 'load' }); await p.waitForTimeout(1500);
+              }
+              console.log('R', w, path, 'sw=' + sw, 'errors=' + JSON.stringify(errs), JSON.stringify(out));
               await p.close();
             }
             await b.close();
