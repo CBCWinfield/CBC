@@ -4,11 +4,13 @@ jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: probe-isbn }
       - run: |
-          B=https://www.heartturnglobal.org
-          echo "app arcgis: $(curl -s $B/bible/app.js?x=$RANDOM | grep -c 'World_Street_Map' || true)"
-          echo "app osm: $(curl -s $B/bible/app.js?x=$RANDOM | grep -c 'tile.openstreetmap' || true)"
-          echo "css nowrap: $(curl -s $B/bible/bible.css?x=$RANDOM | grep -c 'one row you swipe' || true)"
-          echo "maps speak: $(curl -s $B/bible-maps/maps.js?x=$RANDOM | grep -c 'speakOn' || true)"
-          echo "maps arcgis: $(curl -s $B/bible-maps/maps.js?x=$RANDOM | grep -c 'World_Street_Map' || true)"
-          echo "tile: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/6/26/38')"
+          A=https://heartturn-accounts.onrender.com
+          R=$(curl -s -m 60 -X POST -H 'Content-Type: application/json' -H 'Origin: https://www.heartturnglobal.org' --data-binary @post.json $A/v/new)
+          echo "new: $R"
+          U=$(echo "$R" | python3 -c 'import sys,json;print(json.load(sys.stdin).get("url",""))')
+          echo "page:"; curl -s -m 30 "$U" | grep -o '<meta property="og:[a-z:]*" content="[^"]*"\|url=[^"]*' | head -12
+          IMG=$(curl -s "$U" | grep -o 'og:image" content="[^"]*' | head -1 | sed 's/.*content="//')
+          echo "img: $(curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}' "$IMG")"
