@@ -412,7 +412,90 @@ function webResult(isbn, web) {
     web: true, sources: 'a Google web search (check it against the book in hand)',
   };
 }
-async function lookup(raw, { get = getJson, getT = getText, google = null, deep = false, post = postJson } = {}) {
+// ---------- bookstores ----------
+// Booksellers' pages, for the many church-library books (gift editions, older Christian fiction) that no free catalog
+// lists. Tested from cloud servers on 4 Dec 2026: AbeBooks, Booktopia, ThriftBooks and Goodreads answer and carry
+// the book in schema.org data; Amazon, Christianbook, eBay, Barnes & Noble, BookFinder and isbnsearch block servers.
+const BROWSER_UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+async function getPage(url) {
+  const res = await fetch(url, { headers: { 'User-Agent': BROWSER_UA, Accept: 'text/html,*/*;q=0.8', 'Accept-Language': 'en-US,en;q=0.9' }, signal: AbortSignal.timeout(12000) });
+  return { status: res.status, url: res.url, text: res.ok ? await res.text() : '' };
+}
+const decodeHtml = (t) => String(t || '').replace(/&quot;/g, '"').replace(/&#x27;|&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').trim();
+// every schema.org Book or Product in a page, ItemLists opened up
+function ldBooks(html) {
+  const out = [];
+  const walk = (x) => {
+    if (!x || typeof x !== 'object') return;
+    if (Array.isArray(x)) return x.forEach(walk);
+    const t = [].concat(x['@type'] || []);
+    if (t.includes('Book') || t.includes('Product')) out.push(x);
+    if (x.itemListElement) walk(x.itemListElement);
+    if (x.item) walk(x.item);
+    if (x['@graph']) walk(x['@graph']);
+  };
+  for (const m of String(html || '').matchAll(/<script[^>]*application\/ld\+json[^>]*>([\s\S]*?)<\/script>/gi)) {
+    try { walk(JSON.parse(m[1])); } catch { /* a broken block is skipped */ }
+  }
+  return out;
+}
+const nameOf = (x) => decodeHtml(typeof x === 'string' ? x : x && x.name);
+function fromLd(b, exact) {
+  const authors = [].concat(b.author || []).map(nameOf).flatMap((a) => (/,.*,/.test(a) ? a.split(/\s*,\s*(?=[A-Z])/).reduce((acc, x, i, all) => (i % 2 ? acc : acc.concat(all[i + 1] ? `${all[i + 1]} ${x}` : x)), []) : [a])).filter(Boolean);
+  return {
+    title: decodeHtml(b.name), authors, exact,
+    publisher: exact ? nameOf(b.publisher) || nameOf(b.brand) : '',
+    year: exact ? yearOf(b.datePublished || b.releaseDate) : null,
+    pages: exact ? Number(b.numberOfPages) || null : null,
+    description: decodeHtml(b.description),
+    cover: typeof b.image === 'string' ? b.image : (b.image && (b.image.url || b.image[0])) || '',
+  };
+}
+async function fromStores(isbn13, page = getPage) {
+  const isbn10 = to10(isbn13);
+  const same = (x) => [isbn13, isbn10].includes(clean(x || ''));
+  const tries = [
+    // AbeBooks: the listings for this ISBN, each with it
+    page(`https://www.abebooks.com/servlet/SearchResults?isbn=${isbn13}`).then((p) => {
+      const b = ldBooks(p.text).find((x) => same(x.isbn) || same(x.gtin13));
+      return b && { ...fromLd(b, true), src: 'AbeBooks', cover: `https://pictures.abebooks.com/isbn/${isbn13}-us._SL300_.jpg` };
+    }),
+    // Booktopia: its book page is at the ISBN
+    page(`https://www.booktopia.com.au/book/${isbn13}.html`).then((p) => {
+      if (!p.url.includes(isbn13)) return null;
+      const b = ldBooks(p.text).find((x) => same(x.productID) || same(x.isbn) || same(x.gtin13));
+      return b && { ...fromLd(b, true), src: 'Booktopia' };
+    }),
+    // ThriftBooks: an ISBN search goes straight to the book; its page may show another edition's details
+    page(`https://www.thriftbooks.com/browse/?b.search=${isbn13}`).then((p) => {
+      if (!/\/w\//.test(p.url)) return null;
+      const b = ldBooks(p.text)[0];
+      return b && { ...fromLd(b, same(b.isbn)), src: 'ThriftBooks' };
+    }),
+    // Goodreads: /book/isbn/ goes to the book when it knows the number
+    page(`https://www.goodreads.com/book/isbn/${isbn13}`).then((p) => {
+      if (!/\/book\/show\//.test(p.url)) return null;
+      const b = ldBooks(p.text).find((x) => same(x.isbn)) || null;
+      return b && { ...fromLd(b, true), src: 'Goodreads' };
+    }),
+  ].map((x) => x.catch(() => null));
+  const found = (await Promise.all(tries)).filter((x) => x && x.title);
+  if (!found.length) return null;
+  const exact = found.filter((x) => x.exact);
+  const first = (k, list = found) => (list.find((x) => x[k] && (!Array.isArray(x[k]) || x[k].length)) || {})[k];
+  const descs = found.map((x) => x.description).filter((d) => d && d.length >= 80).sort((a, b) => b.length - a.length);
+  return {
+    title: first('title', exact.length ? exact : found), subtitle: '', authors: first('authors') || [],
+    publisher: first('publisher', exact) || '', year: first('year', exact) || null, pages: first('pages', exact) || null,
+    description: (descs[0] || '').slice(0, 4000), subjects: [], series: '', illustrators: [],
+    cover: first('cover', exact) || first('cover') || '',
+    sources: [...new Set(found.map((x) => x.src))],
+  };
+}
+
+async function lookup(raw, { get = getJson, getT = getText, google = null, deep = false, post = postJson, page } = {}) {
+  // the bookstores are asked only in real use, not when a test hands in its own catalogs
+  if (!page) page = get === getJson ? getPage : async () => ({ status: 404, url: '', text: '' });
   const typed = validIsbn(raw);
   if (!typed) return { error: isbnProblem(raw) };
   const isbn = to13(typed);
@@ -429,6 +512,7 @@ async function lookup(raw, { get = getJson, getT = getText, google = null, deep 
   const webP = webCache.has(isbn) && Date.now() - webCache.get(isbn).at < 24 * 3600 * 1000 ? Promise.resolve(webCache.get(isbn).r)
     : safe(fromWeb(isbn)).then((r) => { if (r && r.title) { webCache.set(isbn, { at: Date.now(), r }); if (webCache.size > 500) webCache.delete(webCache.keys().next().value); } return r; });
   const locP = safe(fromLoc(isbn, getT));
+  const storesP = safe(fromStores(isbn, page));
   const [olFound, gb] = await Promise.all([safe(fromOpenLibrary(isbn, get)), safe(fromGoogle(isbn, get, google))]);
   // nothing from Open Library: the Library of Congress fills the same place
   // the Library of Congress: the whole record when Open Library has none, else whatever Open Library left blank
@@ -441,6 +525,16 @@ async function lookup(raw, { get = getJson, getT = getText, google = null, deep 
     if (!(ol.illustrators || []).length) ol.illustrators = loc.illustrators;
     if (!ol.authors.length) ol.authors = loc.authors;
     ol.subjects = [...new Set([...(ol.subjects || []), ...(loc.subjects || [])])];
+  }
+  // the bookstores: the whole record when no catalog has the book, else the blanks (often the summary and cover)
+  const st = await storesP;
+  if (st && !ol && !gb) ol = st;
+  else if (st) {
+    const base = ol || {};
+    ol = { title: '', subtitle: '', authors: [], subjects: [], illustrators: [], ...base };
+    for (const k of ['publisher', 'year', 'pages', 'cover']) if (!ol[k] && st[k] && !(gb && k !== 'cover' && gb[k])) ol[k] = st[k];
+    if (!ol.description && !(gb && gb.description) && st.description) ol.description = st.description;
+    if (!(ol.authors || []).length && !(gb && gb.authors.length)) ol.authors = st.authors;
   }
   if (!ol && !gb) {
     // Last: a Google search through Gemini (free key, GEMINI_API_KEY), for books no database lists but stores do.
@@ -509,12 +603,14 @@ async function lookup(raw, { get = getJson, getT = getText, google = null, deep 
     audience: audiences[0] || '',
     tags,
     cover_url: pick(ol && ol.cover, gb && gb.cover),
-    sources: [gb && 'Google Books', olFound && 'Open Library', loc && 'the Library of Congress'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1'),
+    sources: [gb && 'Google Books', olFound && 'Open Library', loc && 'the Library of Congress', ...((st && st.sources) || [])].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1'),
   };
 }
 
-// Download a cover image. Only from Open Library, Google Books, or the church's old website.
-const IMAGE_HOSTS = ['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com', 'www.cbcwinfield.com', 'cbcwinfield.com'];
+// Download a cover image. Only from Open Library, Google Books, the bookstores above, or the church's old website.
+const IMAGE_HOSTS = ['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com', 'www.cbcwinfield.com', 'cbcwinfield.com',
+  // the bookstores' covers (fromStores)
+  'pictures.abebooks.com', 'www.booktopia.com.au', 'i.thriftbooks.com', 'm.media-amazon.com', 'images-na.ssl-images-amazon.com'];
 async function fetchCover(url, { maxBytes = 3 * 1024 * 1024 } = {}) {
   let u;
   try { u = new URL(url); } catch { return null; }
@@ -562,5 +658,5 @@ function isbnProblem(raw) {
   return 'That ISBN doesn’t check out, so a digit is probably mistyped. Check it against the back cover.';
 }
 
-module.exports = { webNote, publisherOf, fromWeb,
+module.exports = { webNote, publisherOf, fromWeb, fromStores, ldBooks,
   fromLoc, lookup, normalize, forms, isbnProblem, to13, to10, fetchCover, searchCover, validIsbn, htmlToText, splitSeries, tidyAuthors, tidyTitle };

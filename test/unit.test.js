@@ -504,3 +504,24 @@ test('lookup deep: the "Retrieve this info from the internet" button trusts one 
     assert.ok(!miss || miss.error);
   } finally { if (old === undefined) delete process.env.GEMINI_API_KEY; else process.env.GEMINI_API_KEY = old; }
 });
+
+test('fromStores: bookstore pages fill a book no catalog has, with the exact edition preferred', async () => {
+  const isbnLib = require('../src/lib/isbn');
+  const ld = (o) => `<script type="application/ld+json">${JSON.stringify(o)}</script>`;
+  const pages = {
+    abebooks: { url: 'https://www.abebooks.com/servlet/SearchResults?isbn=9780764201035', text: ld({ '@type': 'ItemList', itemListElement: [{ '@type': 'ListItem', item: { '@type': 'Book', name: 'The Hadassah Covenant', isbn: '9780764201035', author: { name: 'Tenney, Tommy,Olsen, Mark Andrew' }, publisher: { name: 'Bethany House' } } }] }) },
+    booktopia: { url: 'https://www.booktopia.com.au/x/book/9780764201035.html', text: ld([{ '@type': ['Product', 'Book'], productID: '9780764201035', name: 'The Hadassah Covenant', brand: { name: 'Baker Publishing Group' }, numberOfPages: 302, datePublished: '2005-03-01', author: [{ name: 'Tommy Tenney' }] }]) },
+    thriftbooks: { url: 'https://www.thriftbooks.com/w/the-hadassah-covenant/789827/item/', text: ld({ '@type': ['Product', 'Book'], name: 'The Hadassah Covenant', isbn: '9999999999999', description: 'This sequel to Hadassah parallels the lives of Hadassah and Queen Esther in modern day Israel and the Persian kingdom.', publisher: { name: 'Other Edition Press' }, image: 'https://i.thriftbooks.com/x.jpeg' }) },
+    goodreads: { url: 'https://www.goodreads.com/book/isbn/9780764201035', text: '' },
+  };
+  const page = async (u) => { const k = Object.keys(pages).find((x) => u.includes(x)); return { status: 200, ...pages[k] }; };
+  const r = await isbnLib.lookup('9780764201035', { getT: async () => '', get: async () => null, page });
+  assert.strictEqual(r.title, 'The Hadassah Covenant');
+  assert.strictEqual(r.author, 'Tommy Tenney, Mark Andrew Olsen');
+  assert.strictEqual(r.publisher, 'Bethany House');
+  assert.strictEqual(r.pages, 302);
+  assert.strictEqual(r.published_year, 2005);
+  assert.match(r.description, /Queen Esther/);
+  assert.match(r.sources, /AbeBooks/);
+  assert.ok(r.cover_url.startsWith('https://pictures.abebooks.com/isbn/9780764201035'));
+});
