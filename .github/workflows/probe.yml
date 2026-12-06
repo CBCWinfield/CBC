@@ -5,6 +5,35 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          echo "R MX: $(dig +short MX heartturnglobal.org | tr '\n' ' ')"
-          echo "R TXT: $(dig +short TXT heartturnglobal.org | tr '\n' ' ' | cut -c1-400)"
-          echo "R NS: $(dig +short NS heartturnglobal.org | tr '\n' ' ')"
+          B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
+          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'HTGNotifyWelcome' || true); echo "R app: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          echo "R delete page: $(curl -s -o /dev/null -w '%{http_code}' $B/account/delete/)"
+          echo "R app-shell.css: $(curl -s -o /dev/null -w '%{http_code}' $B/bible/app-shell.css)"
+          echo "R manifest: $(curl -s $B/bible/manifest.webmanifest | grep -o '"theme_color": *"[^"]*"')"
+          echo "R health: $(curl -s $A/health)"
+          echo "R delete route (no sign-in, expect 401): $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'Origin: https://www.heartturnglobal.org' -H 'Content-Type: application/json' -d '{"confirm":"DELETE"}' $A/account/delete)"
+          echo "R push route (no sign-in, expect 401): $(curl -s -o /dev/null -w '%{http_code}' -H 'Origin: https://www.heartturnglobal.org' $A/me/push)"
+      - run: |
+          npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          cat > t.js <<'J'
+          const { chromium } = require(process.env.NODE_PATH + '/playwright');
+          (async () => {
+            const b = await chromium.launch();
+            for (const w of [1300, 390]) for (const path of ['/', '/bible/', '/about/', '/give/', '/berean-bible-academy/', '/account/delete/']) {
+              const r = await b.newPage({ viewport: { width: w, height: 850 } });
+              const errs = []; r.on('pageerror', e => errs.push(e.message.slice(0, 80)));
+              await r.goto('https://www.heartturnglobal.org' + path, { waitUntil: 'load' }); await r.waitForTimeout(2500);
+              const cov = await r.evaluate(() => [...document.querySelectorAll('header a[href], nav a[href], .bx-tabb')].filter(a => { const q = a.getBoundingClientRect(); return a.offsetParent && q.width > 4 && q.top >= 0 && q.bottom < innerHeight && q.left >= 0 && q.right <= innerWidth; }).filter(a => { const q = a.getBoundingClientRect(); const t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return !(t && (t === a || a.contains(t) || t.contains(a))); }).length);
+              const head = await r.evaluate(() => { const t = document.querySelector('.top'); return t ? getComputedStyle(t).display !== 'none' : 'none'; });
+              console.log('R', w, path, 'covered=' + cov, 'siteHeader=' + head, errs.length ? JSON.stringify(errs) : ''); await r.close();
+            }
+            const a = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+            await a.goto('https://www.heartturnglobal.org/bible/?app=1#/KJV/JHN/3/16', { waitUntil: 'load' }); await a.waitForTimeout(5000);
+            console.log('R app mode:', JSON.stringify(await a.evaluate(() => ({ inApp: document.documentElement.classList.contains('in-app'), header: (() => { const t = document.querySelector('.top'); return t ? getComputedStyle(t).display : 'none'; })(), lit: !!document.querySelector('#bxRead .v[data-v="16"]') }))));
+            const g = await b.newPage(); await g.goto('https://www.heartturnglobal.org/give/', { waitUntil: 'load' }); await g.waitForTimeout(1500);
+            await g.locator('header a[href="/bible/"]').first().click().catch(() => {}); await g.waitForTimeout(2500);
+            console.log('R click Bible from Give ->', g.url());
+            await b.close();
+          })();
+          J
+          NODE_PATH=$(npm root -g) node t.js
