@@ -5,29 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://www.heartturnglobal.org
-          for i in 1 2 3 4; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'Tap any word' || true); echo "R app new: $n"; [ "$n" = 1 ] && break; sleep 60; done
-          echo "R sw: $(curl -s $B/sw-site.js?x=$RANDOM | grep -c 'htg-site-wiped' || true)"
-          for i in 1 2 3; do n=$(curl -s "$B/about/?x=$RANDOM" | grep -c 'apart from divine revelation' || true); echo "R about: $n"; [ "$n" = 1 ] && break; sleep 60; done
-      - run: |
-          npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          cat > t.js <<'J'
-          const { chromium } = require(process.env.NODE_PATH + '/playwright');
-          (async () => {
-            const b = await chromium.launch();
-            for (const w of [1300, 390]) for (const path of ['/', '/about/', '/bible/', '/berean-bible-academy/', '/interactive-bible/', '/give/']) {
-              const p = await b.newPage({ viewport: { width: w, height: 850 } });
-              const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 100)));
-              await p.goto('https://www.heartturnglobal.org' + path, { waitUntil: 'load' }); await p.waitForTimeout(2500);
-              const cov = await p.evaluate(() => [...document.querySelectorAll('header a[href], nav a[href], .bx-tabs a, .bx-tabb')].filter(a => { const q = a.getBoundingClientRect(); return a.offsetParent && q.width > 4 && q.top >= 0 && q.bottom < innerHeight && q.left >= 0 && q.right <= innerWidth; }).map(a => { const q = a.getBoundingClientRect(); const t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return t && (t === a || a.contains(t) || t.contains(a)) ? null : (a.textContent.trim().slice(0, 15)) + '<' + (t ? t.tagName + '.' + String(t.className).slice(0, 30) : '-'); }).filter(Boolean));
-              let nav = 'n/a';
-              if (w === 1300) { const a = p.locator('header a[href="/give/"], header a[href*="give"]').first(); if (await a.count()) { await a.click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(2000); nav = p.url(); } }
-              let title = '';
-              if (path === '/bible/') title = JSON.stringify(await p.evaluate(() => { const R = document.querySelector('#bxRead'); if (!R) return 'no read'; const r = R.getBoundingClientRect(), t = R.querySelector('.bx-title').getBoundingClientRect(), a = R.querySelector('.bx-bkab'); return { readW: Math.round(r.width), titleTop: Math.round(t.top - r.top), aboutInSub: !!(a && a.closest('.bx-sub')) }; }));
-              console.log('R', w, path, 'covered=' + JSON.stringify(cov), 'giveClick=' + nav.replace('https://www.heartturnglobal.org', ''), title, errs.length ? 'errors=' + JSON.stringify(errs) : '');
-              await p.close();
-            }
-            await b.close();
-          })();
-          J
-          NODE_PATH=$(npm root -g) node t.js
+          A=https://heartturn-accounts.onrender.com
+          for O in https://www.heartturnglobal.org https://heartturnglobal.org; do
+            echo "R preflight $O: $(curl -s -o /dev/null -D - -X OPTIONS -H "Origin: $O" -H 'Access-Control-Request-Method: PUT' -H 'Access-Control-Request-Headers: authorization,content-type' -w 'code=%{http_code} t=%{time_total}' $A/bible/data | tr -d '\r' | grep -iE 'code=|access-control-allow-(origin|headers|methods)' | tr '\n' ' ')"
+            echo "R get $O: $(curl -s -D - -H "Origin: $O" -H 'Authorization: Bearer x' -w ' code=%{http_code} t=%{time_total}' $A/bible/data | tr -d '\r' | grep -iE 'code=|access-control-allow-origin|error' | tr '\n' ' ')"
+          done
+          echo "R health: $(curl -s -w ' code=%{http_code} t=%{time_total}' $A/health | head -c 300)"
