@@ -6,7 +6,7 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'installed on a phone or tablet only' || true); echo "R app: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/bible.css?x=$RANDOM" | python3 -c "import sys,re;s=re.sub(r'/\*.*?\*/','',sys.stdin.read(),flags=re.S);print(s.count('{')-s.count('}'))"); echo "R css open braces: $n"; [ "$n" = 0 ] && break; sleep 60; done
           echo "R delete page: $(curl -s -o /dev/null -w '%{http_code}' $B/account/delete/)"
           echo "R app-shell.css: $(curl -s -o /dev/null -w '%{http_code}' $B/bible/app-shell.css)"
           echo "R manifest: $(curl -s $B/bible/manifest.webmanifest | grep -o '"theme_color": *"[^"]*"')"
