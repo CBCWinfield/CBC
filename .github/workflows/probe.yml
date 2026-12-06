@@ -5,7 +5,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://www.heartturnglobal.org
-          for i in 1 2 3 4; do n=$(curl -s "$B/give/?x=$RANDOM" | grep -c 'EIN 41-2666949' || true); echo "R give EIN: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
-          echo "R health: $(curl -s https://heartturn-accounts.onrender.com/health)"
-          for p in / /give/ /bible/; do echo "R $p $(curl -s -o /dev/null -w '%{http_code}' $B$p)"; done
+          echo "R MX: $(dig +short MX heartturnglobal.org | tr '\n' ' ')"
+          echo "R TXT: $(dig +short TXT heartturnglobal.org | tr '\n' ' ' | cut -c1-400)"
+          echo "R NS: $(dig +short NS heartturnglobal.org | tr '\n' ' ')"
