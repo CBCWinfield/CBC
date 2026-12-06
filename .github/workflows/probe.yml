@@ -6,26 +6,22 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org
-          for i in 1 2 3 4; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'HTGReallyOffline' || true); echo "R app: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
-          echo "R sync: $(curl -s $B/bible/sync.js?x=$RANDOM | grep -c 'reach the sync server' || true)"
-          echo "R ping: $(curl -s -o /dev/null -I -w '%{http_code}' "$B/bible/sw.js?ping=1")"
+          for i in 1 2 3 4; do n=$(curl -s "$B/give/?x=$RANDOM" | grep -c 'Open books' || true); echo "R give: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          echo "R deductible: $(curl -s $B/give/?x=$RANDOM | grep -c 'tax-deductible to the extent allowed by law' || true)"
+          echo "R thanks: $(curl -s $B/give/thank-you/?x=$RANDOM | grep -c 'tax-deductible' || true)"
+          echo "R health: $(curl -s https://heartturn-accounts.onrender.com/health)"
       - run: |
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
           cat > t.js <<'J'
           const { chromium } = require(process.env.NODE_PATH + '/playwright');
           (async () => {
-            const b = await chromium.launch(); const ctx = await b.newContext({ viewport: { width: 1300, height: 850 } });
-            const p = await ctx.newPage();
-            await p.addInitScript(() => Object.defineProperty(Navigator.prototype, 'onLine', { get: () => false }));
-            await p.goto('https://www.heartturnglobal.org/bible/', { waitUntil: 'load' }); await p.waitForTimeout(5000);
-            console.log('R device misreports offline -> bar hidden:', await p.evaluate(() => document.querySelector('#bxOff').hidden));
-            const q = await ctx.newPage(); await q.goto('https://www.heartturnglobal.org/bible/', { waitUntil: 'load' }); await q.waitForTimeout(4000);
-            console.log('R normal -> bar hidden:', await q.evaluate(() => document.querySelector('#bxOff').hidden));
-            for (const w of [1300, 390]) for (const path of ['/', '/bible/', '/about/']) {
+            const b = await chromium.launch();
+            for (const w of [1300, 390]) for (const path of ['/', '/give/', '/bible/', '/about/']) {
               const r = await b.newPage({ viewport: { width: w, height: 850 } });
+              const errs = []; r.on('pageerror', e => errs.push(e.message.slice(0, 80)));
               await r.goto('https://www.heartturnglobal.org' + path, { waitUntil: 'load' }); await r.waitForTimeout(2000);
               const cov = await r.evaluate(() => [...document.querySelectorAll('header a[href], nav a[href], .bx-tabb')].filter(a => { const q = a.getBoundingClientRect(); return a.offsetParent && q.width > 4 && q.top >= 0 && q.bottom < innerHeight && q.left >= 0 && q.right <= innerWidth; }).filter(a => { const q = a.getBoundingClientRect(); const t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return !(t && (t === a || a.contains(t) || t.contains(a))); }).length);
-              console.log('R', w, path, 'covered=' + cov); await r.close();
+              console.log('R', w, path, 'covered=' + cov, errs.length ? JSON.stringify(errs) : ''); await r.close();
             }
             await b.close();
           })();
