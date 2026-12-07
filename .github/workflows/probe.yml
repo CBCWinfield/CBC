@@ -6,7 +6,7 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'HTGNative' || true); echo "R app new: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'innerWidth >= 1200) ST.vbv = false' || true); echo "R app new: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
           echo "R css braces: $(curl -s $B/bible/app-shell.css | python3 -c "import sys,re;s=re.sub(r'/\*.*?\*/','',sys.stdin.read(),flags=re.S);print(s.count('{')-s.count('}'))")"
           echo "R votd: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' $B/bible/votd.json)"
           echo "R health: $(curl -s $A/health)"
@@ -23,6 +23,15 @@ jobs:
               const cov = await r.evaluate(() => [...document.querySelectorAll('header a[href], nav a[href], .bx-tabb')].filter(a => { const q = a.getBoundingClientRect(); return a.offsetParent && q.width > 4 && q.top >= 0 && q.bottom < innerHeight && q.left >= 0 && q.right <= innerWidth; }).filter(a => { const q = a.getBoundingClientRect(); const t = document.elementFromPoint(q.x + q.width / 2, q.y + q.height / 2); return !(t && (t === a || a.contains(t) || t.contains(a))); }).length);
               console.log('R', w, path, 'covered=' + cov, errs.length ? JSON.stringify(errs) : ''); await r.close();
             }
+            { const c = await b.newContext({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+              const q = await c.newPage(); await q.goto('https://www.heartturnglobal.org/bible/#/KJV/ACT/27', { waitUntil: 'load' }); await q.waitForTimeout(6000);
+              console.log('R phone About:', JSON.stringify(await q.evaluate(() => { const a = document.querySelector('.bx-bkab'); if (!a) return null; const r = a.getBoundingClientRect(); return { left: Math.round(r.left), right: Math.round(r.right), float: getComputedStyle(a).float }; })));
+              await c.close(); }
+            { const c = await b.newContext({ viewport: { width: 1400, height: 850 } });
+              await c.addInitScript(() => { if (!sessionStorage.x) { localStorage.setItem('htg.bible.state', JSON.stringify({ b: 'EXO', c: 20, vbv: true })); sessionStorage.x = 1; } });
+              const q = await c.newPage(); await q.goto('https://www.heartturnglobal.org/bible/', { waitUntil: 'load' }); await q.waitForTimeout(6000);
+              console.log('R desktop with old vbv saved:', JSON.stringify(await q.evaluate(() => ({ vbvRows: document.querySelectorAll('#bxRead .bx-vbv-r').length, flowing: document.querySelectorAll('#bxRead .bx-text > p .v').length, rails: document.querySelector('#bx') && document.querySelector('#bx').classList.contains('bx-ss') }))));
+              await c.close(); }
             const p = await b.newPage({ viewport: { width: 1280, height: 800 } });
             await p.goto('https://www.heartturnglobal.org/bible/#/KJV/JHN/3', { waitUntil: 'load' }); await p.waitForTimeout(5000);
             await p.mouse.wheel(0, 1400); await p.waitForTimeout(1200);
