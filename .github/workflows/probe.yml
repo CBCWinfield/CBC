@@ -6,8 +6,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://www.heartturnglobal.org
-          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/give/?x=$RANDOM" | grep -c "independently audited" || true); echo "R give statement: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
-          echo "R about statement: $(curl -s "$B/about/?x=$RANDOM" | grep -c 'independently audited')"
-          echo "R bible sw: $(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -o "v3-19[0-9]" | head -1)"
-          echo "R give 200: $(curl -s -o /dev/null -w '%{http_code}' $B/give/) about: $(curl -s -o /dev/null -w '%{http_code}' $B/about/)"
+          B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
+          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/admin/admin.js?x=$RANDOM" | grep -c "HTGAdminDownloads" || true); echo "R admin js: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          sleep 60
+          echo "R downloads signed out (want 401): $(curl -s -o /dev/null -w '%{http_code}' $A/admin/downloads)"
+          echo "R tap beacon (want 2xx): $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{"store":"test","page":"/probe/"}' $A/app/tap)"
+          echo "R academy health: $(curl -s $A/academy/health | head -c 120)"
+          echo "R admin page: $(curl -s -o /dev/null -w '%{http_code}' $B/admin/)"
