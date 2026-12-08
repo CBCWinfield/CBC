@@ -6,33 +6,19 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'htg-tabs' || true); echo "R app new: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
-          echo "R css braces: $(curl -s $B/bible/app-shell.css | python3 -c "import sys,re;s=re.sub(r'/\*.*?\*/','',sys.stdin.read(),flags=re.S);print(s.count('{')-s.count('}'))")"
-          echo "R TAB 1CO 14: $(curl -s "$B/bible/tab/1CO/14.json?x=$RANDOM" | grep -o 'tongue ",{"tabNote":"language"}' | wc -l)"
-          echo "R about langs: $(curl -s "$B/bible/book-context.json?x=$RANDOM" | grep -c '"lang"')"
-          echo "R apple page: $(curl -s "$B/admin/apple/?x=$RANDOM" | grep -c 'data-apple') new js: $(curl -s "$B/admin/apple/?x=$RANDOM" | grep -o 'apple.js?v=[a-z0-9]*') accept: $(curl -s "$B/admin/apple.js?x=$RANDOM" | grep -c 'accept=')"
-          echo "R apple js: $(curl -s -o /dev/null -w '%{http_code}' "$B/admin/apple.js")"
-          echo "R ci apple-keys (want 401): $(curl -s -o /dev/null -w '%{http_code}' -X POST https://heartturn-accounts.onrender.com/ci/apple-keys)"
-          echo "R admin apple-keys (want 401): $(curl -s -o /dev/null -w '%{http_code}' https://heartturn-accounts.onrender.com/admin/apple-keys)"
-          echo "R in-app css: $(curl -s -o /dev/null -w '%{http_code}' "$B/assets/in-app.css")"
-          echo "R privacy updated: $(curl -s "$B/privacy/?x=$RANDOM" | grep -c 'December 7, 2026')"
-          echo "R study in-app snippet: $(curl -s "$B/study/?x=$RANDOM" | grep -c 'HTGApp')"
-          echo "R accounts health: $(curl -s https://heartturn-accounts.onrender.com/health | head -c 200)"
-          echo "R new academy: $(curl -s -o /dev/null -w '%{http_code}' "$B/heartturnacademy/")"
-          echo "R old academy forwards: $(curl -s "$B/berean-bible-academy/?x=$RANDOM" | grep -c 'heartturnacademy')"
-          echo "R give line: $(curl -s "$B/give/?x=$RANDOM" | grep -c 'What your gift pays for')"
-          echo "R journeys: $(curl -s "$B/?x=$RANDOM" | grep -oE '(Follow )?6[0-9] (map )?journeys' | sort -u | tr '\n' ';')"
-          echo "R beliefs: $(curl -s "$B/about/?x=$RANDOM" | grep -c 'including prophecy, tongues')"
-          echo "R accounts health: $(curl -s https://heartturn-accounts.onrender.com/health | head -c 120)"
-          echo "R votd: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' $B/bible/votd.json)"
-          echo "R health: $(curl -s $A/health)"
+          for i in 1 2 3 4 5 6 7 8; do n=$(curl -s "$B/heartturnacademy/exams/PRT.js?x=$RANDOM" | grep -c '"b":2' || true); echo "R bank2 PRT: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          echo "R seminary bankReady: $(curl -s "$B/heartturnacademy/seminary.js?x=$RANDOM" | grep -c 'bankReady')"
+          echo "R academy health: $(curl -s $A/academy/health | head -c 300)"
+          echo "R start no auth (want 401): $(curl -s -o /dev/null -w '%{http_code}' -X POST $A/academy/start)"
+          echo "R academy page: $(curl -s -o /dev/null -w '%{http_code}' "$B/heartturnacademy/")"
+          echo "R gifts blurb old gone (want 0): $(curl -s "$B/heartturnacademy/?x=$RANDOM" | grep -c 'how the gifts operate')"
       - run: |
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
           cat > t.js <<'J'
           const { chromium } = require(process.env.NODE_PATH + '/playwright');
           (async () => {
             const b = await chromium.launch();
-            for (const w of [1300, 390]) for (const path of ['/', '/bible/', '/about/', '/give/', '/berean-bible-academy/']) {
+            for (const w of [1300, 390]) for (const path of ['/', '/bible/', '/heartturnacademy/', '/heartturnacademy/seminary/']) {
               const r = await b.newPage({ viewport: { width: w, height: 850 } });
               const errs = []; r.on('pageerror', e => errs.push(e.message.slice(0, 80)));
               await r.goto('https://www.heartturnglobal.org' + path, { waitUntil: 'load' }); await r.waitForTimeout(2500);
