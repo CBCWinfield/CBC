@@ -6,10 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/heartturnacademy/seminary.js?x=$RANDOM" | grep -c "drafts: 'PRT 510" || true); echo "R seminary prt510: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
-          echo "R courses.json lesson gone (want 0): $(curl -s "$B/heartturnacademy/courses.json?x=$RANDOM" | grep -c 'Filling, Gifts')"
-          echo "R lessons PRT gone (want 0): $(curl -s "$B/heartturnacademy/lessons/PRT.js?x=$RANDOM" | grep -c 'Filling, Gifts and Debated')"
-          sleep 120
-          echo "R academy health: $(curl -s $A/academy/health | head -c 300)"
-          echo "R academy page: $(curl -s -o /dev/null -w '%{http_code}' "$B/heartturnacademy/")"
+          B=https://www.heartturnglobal.org
+          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/give/?x=$RANDOM" | grep -c "independently audited" || true); echo "R give statement: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          echo "R about statement: $(curl -s "$B/about/?x=$RANDOM" | grep -c 'independently audited')"
+          echo "R bible sw: $(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -o "v3-19[0-9]" | head -1)"
+          echo "R give 200: $(curl -s -o /dev/null -w '%{http_code}' $B/give/) about: $(curl -s -o /dev/null -w '%{http_code}' $B/about/)"
