@@ -18,6 +18,12 @@ jobs:
           echo "R privacy updated: $(curl -s "$B/privacy/?x=$RANDOM" | grep -c 'December 7, 2026')"
           echo "R study in-app snippet: $(curl -s "$B/study/?x=$RANDOM" | grep -c 'HTGApp')"
           echo "R accounts health: $(curl -s https://heartturn-accounts.onrender.com/health | head -c 200)"
+          echo "R new academy: $(curl -s -o /dev/null -w '%{http_code}' "$B/heartturnacademy/")"
+          echo "R old academy forwards: $(curl -s "$B/berean-bible-academy/?x=$RANDOM" | grep -c 'heartturnacademy')"
+          echo "R give line: $(curl -s "$B/give/?x=$RANDOM" | grep -c 'What your gift pays for')"
+          echo "R journeys: $(curl -s "$B/?x=$RANDOM" | grep -oE '(Follow )?6[0-9] (map )?journeys' | sort -u | tr '\n' ';')"
+          echo "R beliefs: $(curl -s "$B/about/?x=$RANDOM" | grep -c 'including prophecy, tongues')"
+          echo "R accounts health: $(curl -s https://heartturn-accounts.onrender.com/health | head -c 120)"
           echo "R votd: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' $B/bible/votd.json)"
           echo "R health: $(curl -s $A/health)"
       - run: |
