@@ -6,7 +6,7 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'r125' || true); echo "R app new: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'htg-tabs' || true); echo "R app new: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
           echo "R css braces: $(curl -s $B/bible/app-shell.css | python3 -c "import sys,re;s=re.sub(r'/\*.*?\*/','',sys.stdin.read(),flags=re.S);print(s.count('{')-s.count('}'))")"
           echo "R TAB 1CO 14: $(curl -s "$B/bible/tab/1CO/14.json?x=$RANDOM" | grep -o 'tongue ",{"tabNote":"language"}' | wc -l)"
           echo "R about langs: $(curl -s "$B/bible/book-context.json?x=$RANDOM" | grep -c '"lang"')"
