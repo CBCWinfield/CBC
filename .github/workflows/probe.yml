@@ -6,7 +6,7 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'accomplish both either way' || true); echo "R app new: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          for i in 1 2 3 4 5; do n=$(curl -s "$B/bible/app.js?x=$RANDOM" | grep -c 'The verse you mean' || true); echo "R app new: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
           echo "R css braces: $(curl -s $B/bible/app-shell.css | python3 -c "import sys,re;s=re.sub(r'/\*.*?\*/','',sys.stdin.read(),flags=re.S);print(s.count('{')-s.count('}'))")"
           echo "R TAB 1CO 14: $(curl -s "$B/bible/tab/1CO/14.json?x=$RANDOM" | grep -o 'tongue ",{"tabNote":"language"}' | wc -l)"
           echo "R about langs: $(curl -s "$B/bible/book-context.json?x=$RANDOM" | grep -c '"lang"')"
@@ -36,7 +36,7 @@ jobs:
               await c.close(); }
             { const c = await b.newContext({ viewport: { width: 1300, height: 900 } });
               const q = await c.newPage(); await q.goto('https://www.heartturnglobal.org/bible/#/KJV/JHN/3', { waitUntil: 'load' }); await q.waitForSelector('#bxQ');
-              for (const s of ['the Lord is my shepherd', 'God works all things for good', 'do not worry about tomorrow', 'love is patient and kind', 'I can do everything through Christ', 'faith without works is dead', 'worried tomorrow', 'grace', 'forgive seventy times seven']) {
+              for (const s of ['the Lord is my shepherd', 'God works all things for good', 'do not worry about tomorrow', 'love is patient and kind', 'I can do everything through Christ', 'faith without works is dead', 'worried tomorrow', 'grace', 'forgive seventy times seven', 'worried']) {
                 await q.fill('#bxQ', ''); await q.fill('#bxQ', s); await q.press('#bxQ', 'Enter');
                 await q.waitForFunction(() => { const o = document.querySelector('#bxSR'); return o && !o.querySelector('.bx-prog') && (o.querySelector('[data-goto]') || /another way|0<\/b>/.test(o.innerHTML)); }, null, { timeout: 90000 }).catch(() => {});
                 await q.waitForTimeout(500);
