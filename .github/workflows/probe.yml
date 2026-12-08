@@ -10,6 +10,10 @@ jobs:
           echo "R css braces: $(curl -s $B/bible/app-shell.css | python3 -c "import sys,re;s=re.sub(r'/\*.*?\*/','',sys.stdin.read(),flags=re.S);print(s.count('{')-s.count('}'))")"
           echo "R TAB 1CO 14: $(curl -s "$B/bible/tab/1CO/14.json?x=$RANDOM" | grep -o 'tongue ",{"tabNote":"language"}' | wc -l)"
           echo "R about langs: $(curl -s "$B/bible/book-context.json?x=$RANDOM" | grep -c '"lang"')"
+          echo "R apple page: $(curl -s "$B/admin/apple/?x=$RANDOM" | grep -c 'data-apple')"
+          echo "R apple js: $(curl -s -o /dev/null -w '%{http_code}' "$B/admin/apple.js")"
+          echo "R ci apple-keys (want 401): $(curl -s -o /dev/null -w '%{http_code}' -X POST https://heartturn-accounts.onrender.com/ci/apple-keys)"
+          echo "R admin apple-keys (want 401): $(curl -s -o /dev/null -w '%{http_code}' https://heartturn-accounts.onrender.com/admin/apple-keys)"
           echo "R votd: $(curl -s -o /dev/null -w '%{http_code} %{content_type}' $B/bible/votd.json)"
           echo "R health: $(curl -s $A/health)"
       - run: |
