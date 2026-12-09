@@ -5,110 +5,42 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in $(seq 1 14); do
-            s=$(curl -s "$B/sharing-terms/?x=$RANDOM" | grep -c 'Request data deletion'); d=$(curl -s -o /dev/null -w '%{http_code}' "$B/delete-account/?x=$RANDOM")
-            echo "R try $i: sharing-terms has data link lines=$s delete-account=$d"; [ "$s" -gt 0 ] && [ "$d" = 200 ] && break; sleep 45; done
-          echo "R 1 delete-account status: $(curl -s -o /dev/null -w '%{http_code}' $B/delete-account/)"
-          echo "R 1 delete-account title: $(curl -s $B/delete-account/ | grep -oE '<title>[^<]*')"
-          echo "R 1 delete-account.js has choices: $(curl -s "$B/assets/delete-account.js?v=f22d1fc0" | grep -oE 'Delete my account and all its data|Delete my data, keep my account' | sort -u | tr '\n' '|')"
-          echo "R 2 sharing-terms links: $(curl -s $B/sharing-terms/ | grep -oE 'href="/delete-account/[^"]*">[^<]*' | tr '\n' ' ')"
-          echo "R 3 privacy links: $(curl -s $B/privacy/ | grep -oE 'href="/delete-account/[^"]*">[^<]*' | tr '\n' ' ')"
-          echo "R 3 home links: $(curl -s $B/ | grep -oE 'href="/delete-account/[^"]*">[^<]*' | tr '\n' ' ')"
-          echo "R 4 /account/delete/: $(curl -s -o /dev/null -w '%{http_code} %{redirect_url}' $B/account/delete/) body: $(curl -s $B/account/delete/ | grep -oE "url=/delete-account/|location.replace\('/delete-account/'" | tr '\n' ' ')"
-          curl -s -o /dev/null --max-time 90 $A/ || true
-          for p in delete-request data-delete; do
-            echo "R 5 POST /account/$p {}: $(curl -s -w ' -> %{http_code}' --max-time 60 -X POST -H 'content-type: application/json' -H 'origin: https://www.heartturnglobal.org' -d '{}' $A/account/$p | head -c 300)"
-          done
-          echo "R 5 POST /account/no-such-route {} (control): $(curl -s -o /dev/null -w '%{http_code}' -X POST -H 'content-type: application/json' -d '{}' $A/account/no-such-route-xyz)"
+          A=https://heartturn-accounts.onrender.com
+          echo "R 5b POST data-delete confirm=DELETE no auth: $(curl -s -w ' -> %{http_code}' --max-time 60 -X POST -H 'content-type: application/json' -H 'origin: https://www.heartturnglobal.org' -d '{"confirm":"DELETE","kinds":[]}' $A/account/data-delete | head -c 300)"
+          echo "R 5b POST delete-request {\"email\":\"\"}: $(curl -s -w ' -> %{http_code}' --max-time 60 -X POST -H 'content-type: application/json' -d '{"email":""}' $A/account/delete-request | head -c 300)"
       - run: |
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
           mkdir -p shots
           cat > t.js <<'JS'
           const { chromium } = require('playwright');
           const B = 'https://www.heartturnglobal.org';
+          const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+          const APP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 HTGApp/1.0';
           (async () => {
             const br = await chromium.launch();
-            async function pg(w, ua) {
+            for (const [tag, ua, w] of [['web1280', undefined, 1280], ['web390', PHONE, 390], ['app390', APP, 390]]) {
               const c = await br.newContext({ viewport: { width: w, height: 800 }, userAgent: ua, isMobile: w < 500, hasTouch: w < 500 });
-              const p = await c.newPage(); p.errs = [];
-              p.on('console', m => { if (m.type() === 'error') p.errs.push(m.text().slice(0, 160)); });
-              p.on('pageerror', e => p.errs.push('pageerror ' + String(e).slice(0, 160)));
-              p.on('response', r => { if (r.status() >= 400 && r.url().includes('heartturn')) p.errs.push('HTTP ' + r.status() + ' ' + r.url().slice(0, 120)); });
-              return p;
-            }
-            async function deletePage(p, tag) {
-              await p.waitForSelector('#dlaAcctH', { timeout: 15000 }).catch(() => {});
-              const r = await p.evaluate(() => ({
-                acct: (document.querySelector('#dlaAcctH') || {}).textContent || null,
-                data: (document.querySelector('#dlaDataH') || {}).textContent || null,
-                loading: !!document.querySelector('[data-dla-loading]'),
-                overflow: document.documentElement.scrollWidth - innerWidth,
-                brokenImgs: [...document.images].filter(i => i.complete && !i.naturalWidth && i.src).map(i => i.src).slice(0, 5),
-                dataVisible: (() => { const e = document.querySelector('#data'); if (!e) return 'no #data'; const b = e.getBoundingClientRect(); return 'top=' + Math.round(b.top); })(),
-                inApp: document.documentElement.className.match(/in-app|app-framed/g) || []
-              }));
-              console.log('R ' + tag + ' ' + JSON.stringify(r));
-            }
-            const DESK = undefined;
-            const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-            const APP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 HTGApp/1.0';
-            for (const [w, ua] of [[1280, DESK], [390, PHONE], [360, PHONE]]) {
-              // 1: delete-account page
-              let p = await pg(w, ua);
-              const res = await p.goto(B + '/delete-account/?x=' + Date.now(), { waitUntil: 'load' });
-              console.log('R 1 w' + w + ' status ' + res.status());
-              await deletePage(p, '1 w' + w);
-              await p.screenshot({ path: 'shots/delete-' + w + '.png', fullPage: true });
-              console.log('R 1 w' + w + ' console errors: ' + JSON.stringify(p.errs));
-              await p.context().close();
-              // 2: sharing-terms clicks (body links and footer links)
-              for (const [scope, sel] of [['body', '.del-links'], ['footer', 'footer']]) {
-                for (const name of ['Request account deletion', 'Request data deletion']) {
-                  p = await pg(w, ua);
-                  await p.goto(B + '/sharing-terms/?x=' + Date.now(), { waitUntil: 'load' });
-                  const link = p.locator(sel).getByRole('link', { name, exact: true }).first();
-                  const n = await p.locator(sel).getByRole('link', { name, exact: true }).count();
-                  if (!n) { console.log('R 2 w' + w + ' ' + scope + ' "' + name + '": LINK NOT FOUND'); await p.context().close(); continue; }
-                  await link.scrollIntoViewIfNeeded();
-                  const vis = await link.isVisible();
-                  await Promise.all([p.waitForURL(/delete-account/, { timeout: 15000 }).catch(() => {}), link.click()]);
-                  await p.waitForSelector('#dlaAcctH', { timeout: 15000 }).catch(() => {});
-                  await p.waitForTimeout(1500);
-                  const u = new URL(p.url());
-                  const sy = await p.evaluate(() => scrollY);
-                  console.log('R 2 w' + w + ' ' + scope + ' "' + name + '" visible=' + vis + ' -> ' + u.pathname + u.hash + ' scrollY=' + Math.round(sy) + ' errs=' + JSON.stringify(p.errs));
-                  if (scope === 'body') await p.screenshot({ path: 'shots/after-' + (name.includes('data') ? 'data' : 'acct') + '-' + w + '.png' });
-                  await p.context().close();
-                }
+              const p = await c.newPage(); const errs = [];
+              p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+              p.on('pageerror', e => errs.push(String(e).slice(0, 160)));
+              await p.goto(B + '/delete-account/#data', { waitUntil: 'load' });
+              for (const t of [0, 1500, 4000]) {
+                await p.waitForTimeout(t ? t - (t === 4000 ? 1500 : 0) : 0);
+                const r = await p.evaluate(() => {
+                  const e = document.getElementById('data'); const b = e && e.getBoundingClientRect();
+                  const sc = [document.scrollingElement, document.body, document.querySelector('main')].filter(Boolean).map(x => (x.tagName) + ':' + Math.round(x.scrollTop));
+                  return { dataTop: b && Math.round(b.top), scrollY: Math.round(scrollY), scrollers: sc, focused: document.activeElement && (document.activeElement.id || document.activeElement.tagName) };
+                });
+                console.log('R direct #data ' + tag + ' t=' + t + ' ' + JSON.stringify(r));
               }
-              // 3: privacy + home footer, in browser
-              for (const path of ['/privacy/', '/']) {
-                p = await pg(w, ua);
-                await p.goto(B + path + '?x=' + Date.now(), { waitUntil: 'load' });
-                const links = await p.evaluate(() => [...document.querySelectorAll('a[href*="delete-account"]')].map(a => a.textContent.trim() + '=>' + a.getAttribute('href') + (a.offsetParent ? '' : '(hidden)')));
-                console.log('R 3 w' + w + ' ' + path + ' ' + JSON.stringify(links));
-                await p.context().close();
-              }
-              // 4: redirect
-              p = await pg(w, ua);
-              await p.goto(B + '/account/delete/', { waitUntil: 'load' });
-              await p.waitForURL(/delete-account/, { timeout: 10000 }).catch(() => {});
-              console.log('R 4 w' + w + ' /account/delete/ -> ' + p.url());
-              await p.context().close();
-            }
-            // 6: in-app at 390
-            for (const path of ['/delete-account/', '/delete-account/#data']) {
-              const p = await pg(390, APP);
-              await p.goto(B + path, { waitUntil: 'load' });
-              await deletePage(p, '6 app ' + path);
-              await p.waitForTimeout(2000);
-              const tabs = await p.evaluate(() => { const fl = [...document.querySelectorAll('body *')].filter(e => { const s = getComputedStyle(e); return (s.position === 'fixed' || s.position === 'sticky') && e.offsetWidth; }).map(e => (e.id || e.className || e.tagName).toString().slice(0, 30) + '@' + Math.round(e.getBoundingClientRect().top) + '/' + Math.round(e.getBoundingClientRect().height)); return fl; });
-              console.log('R 6 app ' + path + ' fixed elements: ' + JSON.stringify(tabs));
-              await p.screenshot({ path: 'shots/app-' + (path.includes('data') ? 'data' : 'acct') + '-390.png' });
-              await p.screenshot({ path: 'shots/app-' + (path.includes('data') ? 'data' : 'acct') + '-390-full.png', fullPage: true });
-              console.log('R 6 app ' + path + ' console errors: ' + JSON.stringify(p.errs));
-              await p.context().close();
+              await p.screenshot({ path: 'shots/direct-data-' + tag + '.png' });
+              console.log('R direct #data ' + tag + ' errs ' + JSON.stringify(errs));
+              // in-page hash change too
+              await p.evaluate(() => { location.hash = ''; scrollTo(0, 0); });
+              await p.evaluate(() => { location.hash = '#data'; });
+              await p.waitForTimeout(800);
+              console.log('R hashchange #data ' + tag + ' dataTop=' + await p.evaluate(() => Math.round(document.getElementById('data').getBoundingClientRect().top)));
+              await c.close();
             }
             await br.close();
           })().catch(e => { console.log('R FATAL ' + e); process.exit(1); });
