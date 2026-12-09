@@ -1,53 +1,25 @@
 name: probe
 on: { push: { branches: [probe-isbn] } }
-permissions: { contents: read }
 jobs:
   p:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: every default version's John 1 and Genesis 1 from the real API
-        run: |
-          for id in spa_r09 cmn_cu1 cmn_cuv kor_old vie_1934 tgl_wp arb_vdv heb_mod fra_lsg por_blj rus_syn ukr_pan HINIRV jpn_kou deu_l12 hat_pds swh_bib; do
-            for ch in JHN/1 GEN/1; do
-              n=$(curl -s "https://bible.helloao.org/api/$id/$ch.json" | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);console.log(j.chapter.content.filter(x=>x.type==="verse").length)}catch(e){console.log("ERR")}})')
-              b=$(curl -s -o /dev/null -w '%{http_code}' "https://bible.helloao.org/api/$id/books.json")
-              echo "R curl $id $ch verses=$n books.json=$b"
-            done
-          done
-      - name: the built Bible app against the real catalogue
-        run: |
+      - run: |
+          B=https://www.heartturnglobal.org
+          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -c "v3-199" || true); echo "R sw 199: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          (cd site && python3 -m http.server 8080 >/dev/null 2>&1 &) ; sleep 2
           cat > t.js <<'J'
           const { chromium } = require(process.env.NODE_PATH + '/playwright');
-          const esc = (s) => String(s).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16));
           (async () => {
             const b = await chromium.launch();
-            for (const [lang, w] of [['es', 390], ['ar', 390], ['zh-CN', 390], ['ko', 390], ['fr', 1280], ['de', 1280], ['zh-TW', 390], ['en', 390]]) {
-              const ctx = await b.newContext({ viewport: { width: w, height: 844 }, serviceWorkers: 'block' });
-              await ctx.route(/clarity\.ms|googletagmanager|translate\.google|onrender\.com/, (r) => r.abort());
-              if (lang !== 'en') await ctx.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: 'localhost', path: '/' }]);
-              await ctx.addInitScript(() => { try { localStorage.setItem('htg.setupSeen', '1'); } catch (e) {} });
-              const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message.slice(0, 120)));
-              const bad = []; p.on('response', (r) => { if (r.status() >= 400 && /localhost|helloao/.test(r.url()) && /\.json/.test(r.url())) bad.push(r.status() + ' ' + r.url().slice(0, 90)); });
-              for (const [visit, url] of [['first', '/bible/#/KJV/JHN/1'], ['again', '/bible/'], ['gen', '/bible/#/KJV/GEN/1']]) {
-                await p.goto('about:blank');
-                await p.goto('http://localhost:8080' + url, { waitUntil: 'load' });
-                await p.waitForSelector('#bxRead [data-v="3"]', { timeout: 20000 }).catch(() => {});
-                await p.waitForTimeout(4000);
-                const info = await p.evaluate(() => {
-                  const t = (s) => ((document.querySelector(s) || {}).textContent || '').trim();
-                  const v = document.querySelectorAll('#bxRead [data-v]');
-                  return { ver: t('#bxVer'), pass: t('#bxPass'), verses: v.length, words: v[2] ? v[2].textContent.length : 0, dir: v[0] ? getComputedStyle(v[0]).direction : '', missing: /include this chapter|couldn.t be loaded/i.test(document.querySelector('#bxRead') ? document.querySelector('#bxRead').innerText : ''), held: !document.querySelector('#bxLang') || document.querySelector('#bxLang').hidden ? '' : 'held' };
-                });
-                console.log('R app', lang, w, visit, esc(JSON.stringify(info)));
-              }
-              await p.click('.bx-bar-in > .bx-ver').catch(() => {});
-              await p.waitForTimeout(1500);
-              const pk = await p.evaluate(() => { const L = document.querySelector('#bxVL'); if (!L) return 'no picker'; return { h: (L.querySelector('h3') || {}).textContent, ids: [...L.querySelectorAll('[data-ver]')].slice(0, 4).map((x) => x.getAttribute('data-ver')), def: [...L.querySelectorAll('.bx-vdef')].map((x) => x.closest('[data-ver]').getAttribute('data-ver')) }; });
-              console.log('R picker', lang, esc(JSON.stringify(pk)));
-              console.log('R errors', lang, esc(JSON.stringify(errs.slice(0, 3))), esc(JSON.stringify(bad.slice(0, 3))));
+            for (const [lang, w] of [['es',390],['ar',390],['zh-CN',390],['ko',390],['fr',1280],['de',1280],['ru',390],['en',1280]]) {
+              const ctx = await b.newContext({ viewport: { width: w, height: 844 } });
+              await ctx.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: '.heartturnglobal.org', path: '/' }]);
+              const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 100)));
+              await p.goto('https://www.heartturnglobal.org/bible/?x=' + Date.now() + '#JHN.1', { waitUntil: 'load' });
+              await p.waitForTimeout(12000);
+              const r = await p.evaluate(() => ({ missing: /include this chapter|no incluye este cap/i.test(document.body.innerText), head: ((document.querySelector('.chap-title, h2, h1')||{}).innerText||'').trim().slice(0,30), ver: ((document.querySelector('[data-version], .ver-btn, .bx-ver')||{}).innerText||'').trim().slice(0,20), verses: document.querySelectorAll('[data-v]').length }));
+              console.log('R', lang, w, JSON.stringify(r), JSON.stringify(errs.slice(0,2)));
               await ctx.close();
             }
             await b.close();
