@@ -2,7 +2,8 @@ const { chromium } = require('playwright');
 const LOCAL = require('fs').existsSync(__dirname + '/site');
 const B = LOCAL ? 'http://localhost:8080' : 'https://www.heartturnglobal.org';
 const DOM = LOCAL ? 'localhost' : '.heartturnglobal.org';
-const NAMES = { es: 'Juan 3:16', ar: 'يوحنا 3:16', 'zh-CN': '约翰福音 3:16', 'zh-TW': '約翰福音 3:16', ko: '요한복음 3:16', ru: 'От Иоанна 3:16' };
+const VARS = { es: ['Romanos 8:28', '1 Juan 4:8'], ar: ['رومية 8:28', 'يوحنا 3:16'], 'zh-CN': ['约翰福音3:16', '罗马书 8:28', '约 3:16'], 'zh-TW': ['約翰福音3:16', '羅馬書 8:28'], ko: ['요한복음3:16', '로마서 8:28', '요 3:16'], ru: ['Иоанна 3:16', 'Римлянам 8:28', 'Ин 3:16'] };
+const NAMES = { es: 'Juan 3:16', ar: 'يُوحَنّا 3:16', 'zh-CN': '约翰福音 3:16', 'zh-TW': '約翰福音 3:16', ko: '요한복음 3:16', ru: 'Евангелие от Иоанна 3:16' };
 const WORDS = { es: 'amor', ar: 'محبة', 'zh-CN': '爱', 'zh-TW': '愛', ko: '사랑', ru: 'любовь' };
 const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
 const cut = (s, n) => String(s || '').replace(/\s+/g, ' ').trim().slice(0, n || 70);
@@ -35,24 +36,23 @@ async function clickVisible(p, sel) {
   return 'none-visible ' + JSON.stringify(info);
 }
 async function search(p, q, tag) {
-  const o = await clickVisible(p, '[data-findopen]');
-  await p.waitForSelector('#bxSQ', { timeout: 8000 }).catch(() => {});
-  const has = await p.locator('#bxSQ').count();
-  if (!has) { log(tag, 'search box not found; open=' + o); return; }
-  await p.fill('#bxSQ', q);
+  const vis = await p.locator('#bxQ').isVisible().catch(() => false);
+  if (!vis) { await p.evaluate(() => scrollTo(0, 0)); await p.waitForTimeout(500); }
   const h0 = await p.evaluate(() => location.hash);
-  await p.press('#bxSQ', 'Enter');
+  try { await p.locator('#bxQ').fill(q, { timeout: 5000 }); } catch (e) { log(tag, 'bxQ not usable visible=' + vis + ' ' + cut(e.message, 120)); return; }
+  await p.locator('#bxQ').press('Enter');
   let r;
-  for (let i = 0; i < 40; i++) {
+  for (let i = 0; i < 25; i++) {
     await p.waitForTimeout(1500);
     r = await p.evaluate(() => {
       const sh = document.querySelector('#bxSheet'); const out = document.querySelector('#bxSR');
-      return { hash: location.hash, sheetOpen: !!(sh && !sh.hidden), items: out ? out.querySelectorAll('[data-goto],[data-v],li,.bx-hit').length : -1,
-        busy: !!(out && out.querySelector('.bx-prog')), txt: out ? out.textContent.replace(/\s+/g, ' ').slice(0, 90) : '' };
+      return { hash: location.hash, sheet: !!(sh && !sh.hidden), items: out ? out.querySelectorAll('[data-goto]').length : -1,
+        busy: !!(out && out.querySelector('.bx-prog')), txt: out ? out.textContent.replace(/\s+/g, ' ').slice(0, 80) : '' };
     });
-    if (!r.sheetOpen || (!r.busy && r.items > 0)) break;
+    if (r.hash !== h0 || (!r.busy && r.items > 0)) break;
   }
-  log(tag, 'q=' + JSON.stringify(q) + ' open=' + o + ' from=' + h0 + ' ' + JSON.stringify(r));
+  await p.keyboard.press('Escape'); await p.waitForTimeout(400);
+  log(tag, 'q=' + JSON.stringify(q) + ' from=' + h0 + ' -> ' + JSON.stringify(r));
 }
 (async () => {
   const br = await chromium.launch();
@@ -66,13 +66,17 @@ async function search(p, q, tag) {
     log(lang, 'picker buttons', JSON.stringify(vis));
     const o1 = await clickVisible(p, '[data-open="books"]');
     await p.waitForSelector('[data-bk="ROM"]', { timeout: 8000 }).catch(() => {});
-    const o2 = await clickVisible(p, '[data-bk="ROM"]');
+    await p.waitForSelector('#bxSheet [data-open="books"]', { timeout: 8000 }).catch(() => {});
+    const o1b = await clickVisible(p, '#bxSheet [data-open="books"]');
+    await p.waitForSelector('[data-bk="ROM"]', { timeout: 8000 }).catch(() => {});
+    const o2 = o1b + ' ' + await clickVisible(p, '[data-bk="ROM"]');
     await p.waitForSelector('[data-goch="ROM.8"]', { timeout: 8000 }).catch(() => {});
     const o3 = await clickVisible(p, '[data-goch="ROM.8"]');
     await ready(p);
     log(lang, 'picker', o1, '|', o2, '|', o3, '->', JSON.stringify(await state(p)));
     await search(p, NAMES[lang], lang + ' local-ref');
     await search(p, 'John 3:16', lang + ' english-ref');
+    for (const v of VARS[lang]) await search(p, v, lang + ' variant');
     await search(p, WORDS[lang], lang + ' word');
     log(lang, 'errors', JSON.stringify(p.errs.slice(0, 5)));
     await p.context().close();
