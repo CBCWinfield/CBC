@@ -294,13 +294,13 @@ async function menus() {
       await p.waitForTimeout(600);
       const st = await p.evaluate(() => ({ exp: document.querySelector('.menu-btn').getAttribute('aria-expanded'), navVis: !!document.querySelector('#site-nav').offsetParent }));
       await p.screenshot({ path: `shots/menu-open-${w}.png` }).catch(() => {});
-      await p.click('.menu-btn');
+      await p.click('#site-nav .nav-top .menu-btn'); // the open menu's own Close (a copy over the real button)
       await p.waitForTimeout(600);
       const st2 = await p.evaluate(() => ({ exp: document.querySelector('.menu-btn').getAttribute('aria-expanded'), linksVisible: [...document.querySelectorAll('#site-nav a')].filter((a) => a.getBoundingClientRect().height > 0 && getComputedStyle(a).visibility !== 'hidden').length }));
       R(`menu ${w}px: open -> aria-expanded=${st.exp} navVisible=${st.navVis}; closed again -> aria-expanded=${st2.exp} visibleLinks=${st2.linksVisible}`);
       await p.screenshot({ path: `shots/menu-closed-${w}.png` }).catch(() => {});
     }
-    const links = await p.evaluate(() => [...document.querySelectorAll('header a[href]')].map((a) => ({ href: a.getAttribute('href'), text: a.textContent.trim() || a.getAttribute('aria-label') || '(logo)' })));
+    const links = await p.evaluate(() => [...document.querySelectorAll('header a[href]')].map((a) => ({ href: a.getAttribute('href'), text: a.textContent.trim() || a.getAttribute('aria-label') || '(logo)', inNav: !!a.closest('#site-nav') })));
     await p.close();
     R(`menu ${w}px: ${links.length} header links ${JSON.stringify(links.map((l) => l.text + '=' + l.href))}`);
     let dead = 0;
@@ -310,11 +310,14 @@ async function menus() {
       try {
         await q.goto(B + '/?n=' + Date.now(), { waitUntil: 'load', timeout: 60000 });
         await q.waitForTimeout(1500);
-        if (phone && !(await q.locator('header a[href]').nth(i).isVisible())) {
-          await q.click('.menu-btn');
-          await q.waitForTimeout(600);
-        }
-        const a = q.locator('header a[href]').nth(i);
+        let a;
+        if (links[i].inNav) {
+          if (phone) {
+            await q.click('header .menu-btn');
+            await q.waitForTimeout(600);
+          }
+          a = q.locator('#site-nav > a[href="' + links[i].href + '"]').first();
+        } else a = q.locator('header a[href]').nth(i);
         const cover = await a.evaluate((el) => {
           const r = el.getBoundingClientRect(),
             t = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
