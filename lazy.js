@@ -14,6 +14,7 @@ const B = 'https://www.heartturnglobal.org';
   await p.goto(B + '/kids/#lesson/the-promise-of-a-saviour', { waitUntil: 'load' });
   await p.waitForTimeout(9000);
   // the Latin text left on the lesson page, by element
+  await p.waitForTimeout(20000);
   const left = await p.evaluate(() => {
     const out = {}; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n;
     while ((n = w.nextNode())) { const s = n.nodeValue; const la = (s.match(/[A-Za-z]/g) || []).length; if (la < 3) continue; const e = n.parentElement; if (!e || !e.getClientRects().length) continue;
@@ -31,6 +32,22 @@ const B = 'https://www.heartturnglobal.org';
     mk('clipped', 'position:fixed;left:0;top:0;width:7.8in;clip-path:inset(50%);pointer-events:none');
     mk('below', 'position:absolute;left:0;top:20000px;width:7.8in');
   });
+  // text changed on an element Google already translated: which ways get translated again
+  await p.evaluate(() => {
+    const mk = (id) => { const d = document.createElement('p'); d.id = id; d.textContent = 'The angel spoke to the shepherds at night.'; document.body.appendChild(d); };
+    ['A', 'B', 'C', 'D', 'E'].forEach(mk);
+  });
+  await p.waitForTimeout(5000);
+  await p.evaluate(() => {
+    const T = 'The wise men followed the bright star to Bethlehem.';
+    document.getElementById('A').textContent = T;
+    const b = document.getElementById('B'); b.textContent = ''; const s = document.createElement('span'); s.textContent = T; b.appendChild(s);
+    document.getElementById('C').innerHTML = '<span>' + T + '</span>';
+    const d = document.getElementById('D'); const d2 = d.cloneNode(false); d2.textContent = T; d.replaceWith(d2);
+    const e = document.getElementById('E'); e.textContent = T; e.classList.add('x'); e.removeAttribute('_msttexthash');
+  });
+  await p.waitForTimeout(6000);
+  console.log('R retr ' + JSON.stringify(await p.evaluate(() => ['A', 'B', 'C', 'D', 'E'].map(id => id + ':' + document.getElementById(id).innerText.slice(0, 30) + ' attrs=' + [...document.getElementById(id).attributes].map(a => a.name).join('|')))));
   await p.waitForTimeout(6000);
   console.log('R where ' + JSON.stringify(await p.evaluate(() => ['inview', 'offside', 'hidden0', 'clipped', 'below'].map(id => id + ':' + document.getElementById(id).innerText.replace(/\s+/g, ' ').slice(0, 50)))));
   await br.close();
