@@ -1,0 +1,31 @@
+name: probe-live-rm
+on: { push: { branches: [probe-live-rm] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=https://www.heartturnglobal.org
+          for i in 1 2 3 4 5; do
+            v=$(curl -s "$B/bible/sw.js?n=$RANDOM" | grep -o "v3-[0-9]*" | head -1)
+            echo "R STEP1 try $i $(date -u +%H:%M:%S)Z sw.js=$v"
+            if [ "$v" = "v3-218" ]; then echo "R STEP1 PASS"; break; fi
+            [ $i -lt 5 ] && sleep 180
+          done
+          for u in /the-lords-return/ /the-lords-return/read/ /the-lords-return/timeline/ /prophecy/ /prophecy/the-ryker-view/ /prophecy/the-ryker-view/The-Ryker-View-Anthony-Ryker.pdf /go/lords-return/ /og/the-lords-return.jpg; do
+            c=$(curl -s -o /tmp/b -w "%{http_code} final=%{url_effective} redirects=%{num_redirects}" -L "$B$u?n=$RANDOM")
+            echo "R STEP2 $u -> $c bytes=$(wc -c </tmp/b) ryker=$(grep -ci 'ryker view' /tmp/b)"
+            c0=$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" "$B$u")
+            echo "R STEP2 $u (no -L, no query) -> $c0"
+          done
+          curl -s "$B/bible/plans.js?n=$RANDOM" | grep -o "Jesus Is Coming[^\"]\{0,40\}" | head -3 | sed 's/^/R STEP4 plans.js: /'
+          echo "R STEP4 plans.js count=$(curl -s "$B/bible/plans.js?n=$RANDOM" | grep -c 'Jesus Is Coming')"
+      - run: |
+          npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          mkdir -p shots
+          NODE_PATH=$(npm root -g) node probe/liverm.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
