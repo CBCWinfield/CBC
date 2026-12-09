@@ -47,9 +47,11 @@ const B = 'https://www.heartturnglobal.org';
     const e = document.getElementById('E'); e.textContent = T; e.classList.add('x'); e.removeAttribute('_msttexthash');
     const f = document.createElement('p'); f.id = 'F'; f.textContent = T; document.body.appendChild(f);
   });
+  console.log('R before combo ' + JSON.stringify(await p.evaluate(() => ({ combo: !!document.querySelector('.goog-te-combo'), opts: document.querySelector('.goog-te-combo') && document.querySelector('.goog-te-combo').options.length, A: document.getElementById('A').innerText.slice(0, 16), eb: document.querySelector('.story-eyebrow').innerText }))));
+  await p.evaluate(() => { const s = document.querySelector('.goog-te-combo'); if (s) { s.value = 'iw'; s.dispatchEvent(new Event('change')); } });
   for (const t of [3, 8, 15, 30]) {
     await p.waitForTimeout(t === 3 ? 3000 : t === 8 ? 5000 : t === 15 ? 7000 : 15000);
-    console.log('R retr t=' + t + ' ' + JSON.stringify(await p.evaluate(() => ['A', 'B', 'C', 'D', 'E', 'F'].map(id => id + ':' + (document.getElementById(id) || {innerText:''}).innerText.slice(0, 16)))));
+    console.log('R retr t=' + t + ' ' + JSON.stringify(await p.evaluate(() => ['A', 'B', 'C', 'D', 'E', 'F'].map(id => id + ':' + (document.getElementById(id) || {innerText:''}).innerText.slice(0, 16)).concat([document.querySelector('.story-eyebrow').innerText.slice(0,30), document.querySelector('.story-verse').innerText.slice(0,30)]))));
   }
   await p.waitForTimeout(6000);
   console.log('R where ' + JSON.stringify(await p.evaluate(() => ['inview', 'offside', 'hidden0', 'clipped', 'below'].map(id => id + ':' + document.getElementById(id).innerText.replace(/\s+/g, ' ').slice(0, 50)))));
