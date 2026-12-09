@@ -1,4 +1,5 @@
-// Live check after heartturn-site 63d7f01e7 (book names keep their spaces through Google; sw v3-223):
+// Live check after heartturn-site a9d128e64 (floating Bible button shows the book alone when translated; sw v3-227,
+// bible-pop.css?v=8):
 // /kids/welcome/ and / at 390 (and 320) in Hebrew (iw) and Tagalog (tl), with the real Google Translate. Prints "R " lines.
 const { chromium } = require('playwright');
 const B = 'https://www.heartturnglobal.org';
@@ -8,25 +9,27 @@ const PHONE =
 const R = (...a) => console.log('R ' + a.join(' '));
 
 async function fresh() {
-  // the new files: wait up to 12 minutes for the CDN
-  for (let i = 0; i < 25; i++) {
+  // the new files: first try, then every 3 minutes up to 4 more times
+  for (let i = 0; i < 5; i++) {
     const got = {};
-    for (const [n, u, w] of [
-      ['booknames', B + '/assets/booknames.js', 'htg-sb'],
-      ['kids booknames', B + '/kids/booknames.js', 'htg-sb'],
-      ['translate', B + '/assets/translate.js', 'htg-tight2'],
-      ['sw', B + '/bible/sw.js', "v3-226"],
-    ]) {
-      try {
-        const t = await (await fetch(u + '?n=' + Date.now())).text();
-        got[n] = t.includes(w);
-      } catch (e) {
-        got[n] = 'error ' + e.message;
-      }
+    const get = async (u) => (await fetch(u + (u.includes('?') ? '&' : '?') + 'n=' + Date.now())).text();
+    try {
+      got.sw = (await get(B + '/bible/sw.js')).includes("'v3-227'");
+    } catch (e) {
+      got.sw = 'error ' + e.message;
+    }
+    try {
+      const html = await get(B + '/kids/welcome/');
+      const js = (html.match(/bible-pop\.js\?v=\d+/) || [''])[0];
+      got.welcomeJs = js;
+      const t = js ? await get(B + '/kids/' + js) : '';
+      got.popCssV8 = t.includes('bible-pop.css?v=8');
+    } catch (e) {
+      got.popCssV8 = 'error ' + e.message;
     }
     R('live files try ' + i + ': ' + JSON.stringify(got));
-    if (Object.values(got).every((x) => x === true)) return true;
-    await new Promise((r) => setTimeout(r, 30000));
+    if (got.sw === true && got.popCssV8 === true) return true;
+    if (i < 4) await new Promise((r) => setTimeout(r, 180000));
   }
   return false;
 }
@@ -82,11 +85,45 @@ async function fresh() {
               ctl,
               refs,
               tight: [...document.querySelectorAll('.htg-tight')].map((e) => e.className),
+              popCss: [...document.querySelectorAll('link[href*="bible-pop.css"]')].map((l) => l.getAttribute('href').replace(/^.*\//, '')),
+              fab: (() => {
+                const f = document.querySelector('.hb-fab');
+                if (!f) return 'absent';
+                const r = f.getBoundingClientRect();
+                const cs = getComputedStyle(f);
+                const t = f.querySelector('.hb-fab-t');
+                const ic = f.querySelector('.hb-ic, svg');
+                return {
+                  vis: !!vis(f) && cs.display !== 'none' && +cs.opacity > 0,
+                  box: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
+                  inside: r.left >= 0 && r.right <= W && r.top >= 0 && r.bottom <= innerHeight,
+                  radius: cs.borderRadius,
+                  ovf: cs.overflow,
+                  label: t ? { display: getComputedStyle(t).display, text: t.textContent, w: Math.round(t.getBoundingClientRect().width) } : 'none',
+                  icon: ic ? Math.round(ic.getBoundingClientRect().width) + 'px ' + getComputedStyle(ic).display : 'none',
+                  over: f.scrollWidth > f.clientWidth + 1,
+                };
+              })(),
+              voice: (() => {
+                const v = document.querySelector('.hv-btn');
+                if (!v) return 'absent';
+                const r = v.getBoundingClientRect();
+                const cs = getComputedStyle(v);
+                const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+                return {
+                  vis: !!vis(v) && cs.display !== 'none' && +cs.opacity > 0,
+                  box: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)],
+                  inside: r.left >= 0 && r.right <= W && r.top >= 0 && r.bottom <= innerHeight,
+                  onTop: !!top && (top === v || v.contains(top)),
+                };
+              })(),
             };
           });
           R(`${tag}: sideways scroll ${m.sw > m.W + 1 ? 'YES ' + m.sw + '/' + m.W + ' ' + JSON.stringify(m.wide) : 'none (' + m.sw + '/' + m.W + ')'} htmlClass="${m.cls}"`);
           R(`${tag}: h1="${m.h1}" tight=${JSON.stringify(m.tight)}`);
           R(`${tag}: controls ${JSON.stringify(m.ctl)} refs ${JSON.stringify(m.refs)} pageerrors=${errs.length} ${errs.slice(0, 2).join(' || ')}`);
+          R(`${tag}: popCss=${JSON.stringify(m.popCss)} fab=${JSON.stringify(m.fab)}`);
+          R(`${tag}: voice=${JSON.stringify(m.voice)}`);
           await p.screenshot({ path: `shots/bn-${lang}-${path.replace(/\W+/g, '_')}-${w}.png` }).catch(() => {});
         } catch (e) {
           R(`${tag}: FAILED ${String(e.message).split('\n')[0].slice(0, 200)}`);
