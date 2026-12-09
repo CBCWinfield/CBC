@@ -1,0 +1,109 @@
+R he 390 open PASS {"hash":"#/heb_mod/JHN/3","ver":"MOD","pass":"ג'ון 3","n":36,"html":"null","dir":"ltr","eng":false,"script":true,"len":429,"fid":{"same":true,"rawLen":41,"shownLen":41,"font":0}}
+R ar 390 open PASS {"hash":"#/arb_vdv/JHN/3","ver":"VDV","pass":"يُوحَنّا 3","n":36,"html":"translated-rtl","dir":"ltr","eng":false,"script":true,"len":777,"fid":{"same":true,"rawLen":74,"shownLen":74,"font":0}}
+R ja 390 open PASS {"hash":"#/jpn_kou/JHN/3","ver":"口語訳","pass":"ヨハネによる福音書 3","n":36,"html":"translated-ltr","dir":"ltr","eng":false,"script":true,"len":320,"fid":{"same":true,"rawLen":33,"shownLen":33,"font":0}}
+R en 390 open FAIL {"hash":"#/KJV/JHN/3","ver":"KJV","pass":"John 3","n":36,"html":"null","dir":"ltr","eng":true,"script":null,"len":652,"fid":"err Unexpected token '<', \"<!doctype \"... is not valid"}
+R es 390 open PASS {"hash":"#/spa_r09/JHN/3","ver":"R09","pass":"Juan 3","n":36,"html":"translated-ltr","dir":"ltr","eng":false,"script":null,"len":622,"fid":{"same":true,"rawLen":66,"shownLen":66,"font":0}}
+R zh-CN 390 open PASS {"hash":"#/cmn_cu1/JHN/3","ver":"CU1","pass":"约翰福音 3","n":36,"html":"translated-ltr","dir":"ltr","eng":false,"script":true,"len":187,"fid":{"same":true,"rawLen":19,"shownLen":19,"font":0}}
+R he 390 nextprev PASS {"first":"ג'ון 3","next":"ג'ון 4","back":"ג'ון 3","n1":54}
+R ar 390 nextprev PASS {"first":"يُوحَنّا 3","next":"يُوحَنّا 4","back":"يُوحَنّا 3","n1":54}
+R ja 390 nextprev PASS {"first":"ヨハネによる福音書 3","next":"ヨハネによる福音書 4","back":"ヨハネによる福音書 3","n1":54}
+R en 390 nextprev PASS {"first":"John 3","next":"John 4","back":"John 3","n1":54}
+R es 390 nextprev PASS {"first":"Juan 3","next":"Juan 4","back":"Juan 3","n1":54}
+R zh-CN 390 nextprev PASS {"first":"约翰福音 3","next":"约翰福音 4","back":"约翰福音 3","n1":54}
+R he 390 picker PASS {"kind":"books","n":66,"rom":"הרומאים","jhn":"ג'ון","romTr":false,"after":"הרומאים 8","hash":"#/heb_mod/ROM/8"}
+R ar 390 picker PASS {"kind":"books","n":66,"rom":"ﺭﻭﻣﻴﺔ","jhn":"يُوحَنّا","romTr":false,"after":"ﺭﻭﻣﻴﺔ 8","hash":"#/arb_vdv/ROM/8"}
+R ja 390 picker PASS {"kind":"books","n":66,"rom":"ローマ人への手紙","jhn":"ヨハネによる福音書","romTr":false,"after":"ローマ人への手紙 8","hash":"#/jpn_kou/ROM/8"}
+R en 390 picker PASS {"kind":"books","n":66,"rom":"Romans","jhn":"John","romTr":false,"after":"Romans 8","hash":"#/KJV/ROM/8"}
+R es 390 picker PASS {"kind":"books","n":66,"rom":"Romanos","jhn":"Juan","romTr":false,"after":"Romanos 8","hash":"#/spa_r09/ROM/8"}
+R zh-CN 390 picker PASS {"kind":"books","n":66,"rom":"罗马书","jhn":"约翰福音","romTr":false,"after":"罗马书 8","hash":"#/cmn_cu1/ROM/8"}
+R he 390 searchLocal PASS {"q":"ג'ון","hash":"#/heb_mod/JHN/3/16","pass":"ג'ון 3","res":0,"sheet":"","find":0,"msg":""}
+R ar 390 searchLocal PASS {"q":"يُوحَنّا","hash":"#/arb_vdv/JHN/3/16","pass":"يُوحَنّا 3","res":0,"sheet":"","find":0,"msg":""}
+R ja 390 searchLocal PASS {"q":"ヨハネによる福音書","hash":"#/jpn_kou/JHN/3/16","pass":"ヨハネによる福音書 3","res":0,"sheet":"","find":0,"msg":""}
+R en 390 searchLocal PASS {"q":"John","hash":"#/KJV/JHN/3/16","pass":"John 3","res":0,"sheet":"","find":0,"msg":""}
+R es 390 searchLocal PASS {"q":"Juan","hash":"#/spa_r09/JHN/3/16","pass":"Juan 3","res":0,"sheet":"","find":0,"msg":""}
+R zh-CN 390 searchLocal PASS {"q":"约翰福音","hash":"#/cmn_cu1/JHN/3/16","pass":"约翰福音 3","res":0,"sheet":"","find":0,"msg":""}
+R he 390 searchEng PASS {"hash":"#/heb_mod/JHN/3/16","pass":"ג'ון 3","res":0,"sheet":"","find":0,"msg":""}
+R ar 390 searchEng PASS {"hash":"#/arb_vdv/JHN/3/16","pass":"يُوحَنّا 3","res":0,"sheet":"","find":0,"msg":""}
+R ja 390 searchEng PASS {"hash":"#/jpn_kou/JHN/3/16","pass":"ヨハネによる福音書 3","res":0,"sheet":"","find":0,"msg":""}
+R en 390 searchEng PASS {"hash":"#/KJV/JHN/3/16","pass":"John 3","res":0,"sheet":"","find":0,"msg":""}
+R es 390 searchEng PASS {"hash":"#/spa_r09/JHN/3/16","pass":"Juan 3","res":0,"sheet":"","find":0,"msg":""}
+R zh-CN 390 searchEng PASS {"hash":"#/cmn_cu1/JHN/3/16","pass":"约翰福音 3","res":0,"sheet":"","find":0,"msg":""}
+R he 390 searchWord PASS {"wlen":6,"hash":"#/heb_mod/JHN/3/16","pass":"ג'ון 3","res":150,"sheet":"search","find":0,"msg":""}
+R ar 390 searchWord PASS {"wlen":4,"hash":"#/arb_vdv/JHN/3/16","pass":"يُوحَنّا 3","res":150,"sheet":"search","find":0,"msg":""}
+R ja 390 searchWord PASS {"wlen":1,"hash":"#/jpn_kou/JHN/3/16","pass":"ヨハネによる福音書 3","res":50,"sheet":"search","find":0,"msg":""}
+R en 390 searchWord PASS {"wlen":11,"hash":"#/KJV/JHN/3/16","pass":"John 3","res":91,"sheet":"search","find":0,"msg":""}
+R zh-CN 390 searchWord PASS {"wlen":1,"hash":"#/cmn_cu1/JHN/3/16","pass":"约翰福音 3","res":150,"sheet":"search","find":0,"msg":""}
+R es 390 searchWord PASS {"wlen":9,"hash":"#/spa_r09/JHN/3/16","pass":"Juan 3","res":9,"sheet":"search","find":0,"msg":""}
+R he 390 searchTopic PASS {"hash":"#/heb_mod/JHN/3/16","pass":"ג'ון 3","res":110,"sheet":"search","find":0,"msg":""}
+R ar 390 searchTopic PASS {"hash":"#/arb_vdv/JHN/3/16","pass":"يُوحَنّا 3","res":110,"sheet":"search","find":0,"msg":""}
+R ja 390 searchTopic PASS {"hash":"#/jpn_kou/JHN/3/16","pass":"ヨハネによる福音書 3","res":110,"sheet":"search","find":0,"msg":""}
+R zh-CN 390 searchTopic PASS {"hash":"#/cmn_cu1/JHN/3/16","pass":"约翰福音 3","res":110,"sheet":"search","find":0,"msg":""}
+R en 390 searchTopic PASS {"hash":"#/KJV/JHN/3/16","pass":"John 3","res":110,"sheet":"search","find":0,"msg":""}
+R es 390 searchTopic PASS {"hash":"#/spa_r09/JHN/3/16","pass":"Juan 3","res":110,"sheet":"search","find":0,"msg":""}
+R he 390 tapWord FAIL {"pop":false,"sheet":null,"greek":false,"heb":false,"sel":false,"strongs":false}
+R ar 390 tapWord FAIL {"pop":false,"sheet":null,"greek":false,"heb":false,"sel":false,"strongs":false}
+R ja 390 tapWord FAIL {"pop":false,"sheet":null,"greek":false,"heb":false,"sel":false,"strongs":false}
+R en 390 tapWord FAIL {"pop":false,"sheet":null,"greek":false,"heb":false,"sel":false,"strongs":false}
+R zh-CN 390 tapWord FAIL {"pop":false,"sheet":null,"greek":false,"heb":false,"sel":false,"strongs":false}
+R es 390 tapWord FAIL {"pop":false,"sheet":null,"greek":false,"heb":false,"sel":false,"strongs":false}
+R he 390 study PASS {"side":false,"sheet":"study","len":778,"greek":false}
+R ar 390 study PASS {"side":false,"sheet":"study","len":800,"greek":false}
+R ja 390 study PASS {"side":false,"sheet":"study","len":808,"greek":false}
+R en 390 study PASS {"side":false,"sheet":"study","len":779,"greek":false}
+R zh-CN 390 study PASS {"side":false,"sheet":"study","len":779,"greek":false}
+R es 390 study PASS {"side":false,"sheet":"study","len":784,"greek":false}
+R he 390 compare PASS {"kind":"versions","btns":123,"kjv":true,"first":"KJV","c2":36,"c2eng":true}
+R ar 390 compare PASS {"kind":"versions","btns":123,"kjv":true,"first":"KJV","c2":36,"c2eng":true}
+R ja 390 compare PASS {"kind":"versions","btns":123,"kjv":true,"first":"KJV","c2":36,"c2eng":true}
+R en 390 compare FAIL {"kind":"versions","btns":123,"kjv":true,"first":"ESV","c2":0,"c2eng":false}
+R zh-CN 390 compare PASS {"kind":"versions","btns":123,"kjv":true,"first":"KJV","c2":36,"c2eng":true}
+R es 390 compare PASS {"kind":"versions","btns":123,"kjv":true,"first":"KJV","c2":36,"c2eng":true}
+R he 390 listen PASS {"toast":"Comparing with the King James Version","play":true,"sheet":"","sheetT":""}
+R ar 390 listen PASS {"toast":"Comparing with the King James Version","play":true,"sheet":"","sheetT":""}
+R ja 390 listen PASS {"toast":"Comparing with the King James Version","play":true,"sheet":"","sheetT":""}
+R en 390 listen PASS {"toast":"One version","play":true,"sheet":"","sheetT":""}
+R zh-CN 390 listen PASS {"toast":"Comparing with the King James Version","play":true,"sheet":"","sheetT":""}
+R es 390 listen PASS {"toast":"Comparing with the King James Version","play":true,"sheet":"","sheetT":""}
+R es 390 share PASS {"kind":"hb hb-verse","img":2,"t":195,"txt":"","hasRef":195,"refInShare":true,"ref":"Juan 3:16","refLocal":true}
+R he 390 share PASS {"kind":"hb hb-verse","img":2,"t":164,"txt":"","hasRef":164,"refInShare":true,"ref":"ג'ון 3:16","refLocal":true}
+R ja 390 share PASS {"kind":"hb hb-verse","img":2,"t":132,"txt":"","hasRef":132,"refInShare":true,"ref":"ヨハネによる福音書 3:16","refLocal":true}
+R ar 390 share PASS {"kind":"hb hb-verse","img":2,"t":196,"txt":"","hasRef":196,"refInShare":true,"ref":"يُوحَنّا 3:16","refLocal":true}
+R en 390 share PASS {"kind":"hb hb-verse","img":2,"t":163,"txt":"","hasRef":163,"refInShare":true,"ref":"John 3:16","refLocal":true}
+R zh-CN 390 share PASS {"kind":"hb hb-verse","img":2,"t":89,"txt":"","hasRef":89,"refInShare":true,"ref":"约翰福音 3:16","refLocal":true}
+R es 390 highlightNote FAIL {"hl":true,"ta":false,"saved":false}
+R en 390 highlightNote FAIL {"hl":true,"ta":false,"saved":false}
+R ja 390 highlightNote FAIL {"hl":true,"ta":false,"saved":false}
+R he 390 highlightNote FAIL {"hl":true,"ta":false,"saved":false}
+R zh-CN 390 highlightNote FAIL {"hl":true,"ta":false,"saved":false}
+R ar 390 highlightNote FAIL {"hl":true,"ta":false,"saved":false}
+R es 390 more PASS {"shown":true,"len":938,"btns":14}
+R en 390 more PASS {"shown":true,"len":938,"btns":14}
+R ja 390 more PASS {"shown":true,"len":934,"btns":14}
+R he 390 more PASS {"shown":true,"len":936,"btns":14}
+R zh-CN 390 more PASS {"shown":true,"len":938,"btns":14}
+R ar 390 more PASS {"shown":true,"len":938,"btns":14}
+R es 390 plans PASS {"shown":true,"len":4187,"btns":40}
+R en 390 plans PASS {"shown":true,"len":4187,"btns":40}
+R ja 390 plans PASS {"shown":true,"len":4187,"btns":40}
+R he 390 plans PASS {"shown":true,"len":4187,"btns":40}
+R zh-CN 390 plans PASS {"shown":true,"len":4187,"btns":40}
+R ar 390 plans PASS {"shown":true,"len":4187,"btns":40}
+R es 390 today PASS {"shown":true,"len":4333,"btns":49}
+R en 390 today PASS {"shown":true,"len":4327,"btns":49}
+R ja 390 today PASS {"shown":true,"len":4333,"btns":49}
+R he 390 today PASS {"shown":true,"len":4330,"btns":49}
+R zh-CN 390 today PASS {"shown":true,"len":4324,"btns":49}
+R es 390 layout PASS {"off":[],"sw":390,"W":390,"langBtn":true}
+R es 390 SUMMARY {"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"} errors: 0 []
+R en 390 layout PASS {"off":[],"sw":390,"W":390,"langBtn":true}
+R en 390 SUMMARY {"open":"FAIL","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"FAIL","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"} errors: 0 []
+R ar 390 today PASS {"shown":true,"len":4337,"btns":49}
+R ja 390 layout PASS {"off":[],"sw":390,"W":390,"langBtn":true}
+R ja 390 SUMMARY {"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"} errors: 0 []
+R he 390 layout PASS {"off":[],"sw":390,"W":390,"langBtn":true}
+R he 390 SUMMARY {"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"} errors: 0 []
+R zh-CN 390 layout PASS {"off":[],"sw":390,"W":390,"langBtn":true}
+R zh-CN 390 SUMMARY {"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"} errors: 0 []
+R ar 390 layout PASS {"off":[],"sw":390,"W":390,"langBtn":true}
+R ar 390 SUMMARY {"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"} errors: 0 []
+R MATRIX {"es 390":{"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"},"en 390":{"open":"FAIL","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"FAIL","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"},"ja 390":{"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"},"he 390":{"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"},"zh-CN 390":{"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"},"ar 390":{"open":"PASS","nextprev":"PASS","picker":"PASS","searchLocal":"PASS","searchEng":"PASS","searchWord":"PASS","searchTopic":"PASS","tapWord":"FAIL","study":"PASS","compare":"PASS","listen":"PASS","share":"PASS","highlightNote":"FAIL","more":"PASS","plans":"PASS","today":"PASS","layout":"PASS"}}
