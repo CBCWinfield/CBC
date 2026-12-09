@@ -38,8 +38,8 @@ async function fresh() {
   const ok = await fresh();
   R('live files new: ' + ok);
   const browser = await chromium.launch();
-  for (const lang of ['iw', 'tl']) {
-    for (const w of [390, 320]) {
+  for (const lang of ['tl']) {
+    for (const w of [320]) {
       const c = await browser.newContext({ viewport: { width: w, height: 844 }, userAgent: PHONE, isMobile: true, hasTouch: true });
       await c.addInitScript(() => {
         try {
@@ -84,6 +84,21 @@ async function fresh() {
               wide,
               ctl,
               refs,
+              culprits: [...document.querySelectorAll('body *')]
+                .filter((e) => {
+                  const r = e.getBoundingClientRect();
+                  return vis(e) && r.width && r.right > W + 1 && r.left < W && ![...e.children].some((c) => c.getBoundingClientRect().right > W + 1);
+                })
+                .slice(0, 6)
+                .map((e) => {
+                  const r = e.getBoundingClientRect();
+                  const chain = [];
+                  for (let a = e; a && a !== document.body && chain.length < 7; a = a.parentElement) {
+                    const cs = getComputedStyle(a);
+                    chain.push(a.tagName.toLowerCase() + (a.id ? '#' + a.id : '') + (typeof a.className === 'string' && a.className ? '.' + a.className.trim().split(/\s+/).join('.').slice(0, 30) : '') + '{' + cs.display + ',' + cs.whiteSpace + ',w' + Math.round(a.getBoundingClientRect().width) + (cs.minWidth !== 'auto' && cs.minWidth !== '0px' ? ',min' + cs.minWidth : '') + '}');
+                  }
+                  return '[' + Math.round(r.left) + '..' + Math.round(r.right) + '] ' + JSON.stringify(e.textContent.trim().slice(0, 70)) + ' <- ' + chain.join(' < ');
+                }),
               tight: [...document.querySelectorAll('.htg-tight')].map((e) => e.className),
               popCss: [...document.querySelectorAll('link[href*="bible-pop.css"]')].map((l) => l.getAttribute('href').replace(/^.*\//, '')),
               fab: (() => {
@@ -123,8 +138,9 @@ async function fresh() {
           R(`${tag}: h1="${m.h1}" tight=${JSON.stringify(m.tight)}`);
           R(`${tag}: controls ${JSON.stringify(m.ctl)} refs ${JSON.stringify(m.refs)} pageerrors=${errs.length} ${errs.slice(0, 2).join(' || ')}`);
           R(`${tag}: popCss=${JSON.stringify(m.popCss)} fab=${JSON.stringify(m.fab)}`);
+          for (const c of m.culprits) R(`${tag}: culprit ${c}`);
           R(`${tag}: voice=${JSON.stringify(m.voice)}`);
-          await p.screenshot({ path: `shots/bn-${lang}-${path.replace(/\W+/g, '_')}-${w}.png` }).catch(() => {});
+          await p.screenshot({ fullPage: true, path: `shots/bn-${lang}-${path.replace(/\W+/g, '_')}-${w}.png` }).catch(() => {});
         } catch (e) {
           R(`${tag}: FAILED ${String(e.message).split('\n')[0].slice(0, 200)}`);
         }
