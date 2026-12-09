@@ -1,0 +1,21 @@
+name: probe-live-1214
+on: { push: { branches: [probe-live-1214] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for i in $(seq 1 20); do
+            v=$(curl -s "https://www.heartturnglobal.org/bible/sw.js?n=$RANDOM" | grep -o "v3-[0-9]*" | head -1)
+            if [ "$v" = "v3-216" ] || [ "${v#v3-}" -gt 216 ] 2>/dev/null; then echo "R sw.js has $v (try $i, $(date -u +%H:%M:%S)Z)"; break; fi
+            echo "R sw.js still $v at try $i ($(date -u +%H:%M:%S)Z)"; sleep 60
+          done
+      - run: |
+          npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          mkdir -p shots
+          NODE_PATH=$(npm root -g) node probe/live1214.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
