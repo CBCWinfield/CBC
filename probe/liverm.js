@@ -164,9 +164,10 @@ async function step5(w) {
 
 (async () => {
   browser = await chromium.launch();
-  for (const path of ['/', '/study/', '/study/s/the-lords-return/']) for (const w of [390, 1280]) await step3(path, w);
-  for (const w of [390, 1280]) await step4(w);
-  for (const w of [390, 1280]) await step5(w);
+  const only = process.env.ONLY;
+  if (!only) for (const path of ['/', '/study/', '/study/s/the-lords-return/']) for (const w of [390, 1280]) await step3(path, w);
+  if (!only || only === '4') for (const w of [390, 1280]) await step4(w);
+  if (!only) for (const w of [390, 1280]) await step5(w);
   await browser.close();
   R('done');
 })();
