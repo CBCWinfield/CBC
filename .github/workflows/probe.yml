@@ -7,7 +7,7 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -c "v3-197" || true); echo "R sw 197: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -c "v3-198" || true); echo "R sw 198: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
           echo "R tab-translate admin (want 401): $(curl -s -o /dev/null -w '%{http_code}' $A/admin/tab-translate)"
       - uses: actions/checkout@v4
       - run: |
@@ -24,9 +24,10 @@ jobs:
               await p.goto('https://www.heartturnglobal.org/bible/?x=' + Date.now(), { waitUntil: 'load' });
               await p.waitForTimeout(9000);
               const info = await p.evaluate(() => {
+                const miss = /doesn.t include this chapter|no incluye este cap/i.test(document.body.innerText);
                 const t = (s) => (document.querySelector(s) || {}).textContent || '';
                 const btn = document.querySelector('[data-lang-btn], .lang-btn, .htg-lang-btn');
-                return { ver: (window.ST && ST.tr) || '', head: t('h1').trim().slice(0, 40), btn: btn ? btn.textContent.trim().slice(0, 20) : 'no button', bad: document.body.innerHTML.includes('map"&gt;') };
+                return { ver: (window.ST && ST.tr) || '', head: t('h1').trim().slice(0, 40), btn: btn ? btn.textContent.trim().slice(0, 20) : 'no button', bad: document.body.innerHTML.includes('map"&gt;'), missing: miss, verseCount: document.querySelectorAll('[data-v], .v, sup').length };
               });
               console.log('R', lang, w, JSON.stringify(info), 'errors', JSON.stringify(errs.slice(0, 2)));
               await p.screenshot({ path: `shots/${lang}-${w}.png` });
