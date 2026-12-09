@@ -1,4 +1,4 @@
-// Live check after heartturn-site 7c2931b38 (book names keep their spaces through Google; sw v3-223):
+// Live check after heartturn-site 63d7f01e7 (book names keep their spaces through Google; sw v3-223):
 // /kids/welcome/ and / at 390 (and 320) in Hebrew (iw) and Tagalog (tl), with the real Google Translate. Prints "R " lines.
 const { chromium } = require('playwright');
 const B = 'https://www.heartturnglobal.org';
@@ -12,10 +12,10 @@ async function fresh() {
   for (let i = 0; i < 25; i++) {
     const got = {};
     for (const [n, u, w] of [
-      ['booknames', B + '/assets/booknames.js', 'htg-bn'],
-      ['kids booknames', K + '/booknames.js', 'htg-bn'],
-      ['translate', B + '/assets/translate.js', 'lang-code-w) svg'],
-      ['sw', B + '/bible/sw.js', "v3-223"],
+      ['booknames', B + '/assets/booknames.js', 'htg-sb'],
+      ['kids booknames', B + '/kids/booknames.js', 'htg-sb'],
+      ['translate', B + '/assets/translate.js', 'htg-tight2'],
+      ['sw', B + '/bible/sw.js', "v3-226"],
     ]) {
       try {
         const t = await (await fetch(u + '?n=' + Date.now())).text();
@@ -71,7 +71,7 @@ async function fresh() {
               const r = e.getBoundingClientRect();
               return (e.className || e.id).split(' ')[0] + '[' + Math.round(r.left) + '..' + Math.round(r.right) + ']';
             });
-            const refs = [...document.querySelectorAll('.htg-bref')].slice(0, 4).map((s) => JSON.stringify(s.textContent) + (s.querySelector('.htg-bn') ? '+bn' : '-bn') + (s.classList.contains('notranslate') ? ' nt' : ''));
+            const refs = [...document.querySelectorAll('.htg-bref')].slice(0, 4).map((s) => JSON.stringify(s.textContent) + (s.classList.contains('notranslate') ? ' nt' : '') + (s.classList.contains('htg-sb') ? ' sb' : '') + (s.classList.contains('htg-sa') ? ' sa' : ''));
             const h1 = document.querySelector('#heroH') || document.querySelector('h1');
             return {
               sw: Math.max(h.scrollWidth, document.body.scrollWidth),
@@ -81,10 +81,11 @@ async function fresh() {
               wide,
               ctl,
               refs,
+              tight: [...document.querySelectorAll('.htg-tight')].map((e) => e.className),
             };
           });
           R(`${tag}: sideways scroll ${m.sw > m.W + 1 ? 'YES ' + m.sw + '/' + m.W + ' ' + JSON.stringify(m.wide) : 'none (' + m.sw + '/' + m.W + ')'} htmlClass="${m.cls}"`);
-          R(`${tag}: h1="${m.h1}"`);
+          R(`${tag}: h1="${m.h1}" tight=${JSON.stringify(m.tight)}`);
           R(`${tag}: controls ${JSON.stringify(m.ctl)} refs ${JSON.stringify(m.refs)} pageerrors=${errs.length} ${errs.slice(0, 2).join(' || ')}`);
           await p.screenshot({ path: `shots/bn-${lang}-${path.replace(/\W+/g, '_')}-${w}.png` }).catch(() => {});
         } catch (e) {
