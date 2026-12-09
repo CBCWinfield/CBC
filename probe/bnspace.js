@@ -48,7 +48,7 @@ async function fresh() {
       });
       for (const host of ['www.heartturnglobal.org', '.heartturnglobal.org', 'heartturnkids.org', '.heartturnkids.org'])
         await c.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: host, path: '/' }]);
-      for (const path of ['/kids/welcome/', '/']) {
+      for (const path of ['/']) {
         const tag = `${lang} ${path} ${w}px`;
         const p = await c.newPage();
         const errs = [];
@@ -87,9 +87,10 @@ async function fresh() {
               culprits: [...document.querySelectorAll('body *')]
                 .filter((e) => {
                   const r = e.getBoundingClientRect();
-                  return vis(e) && r.width && r.right > W + 1 && r.left < W && ![...e.children].some((c) => c.getBoundingClientRect().right > W + 1);
+                  return !e.closest('svg') && vis(e) && r.width && r.right > W + 1 && r.left < W && ![...e.children].some((c) => c.getBoundingClientRect().right > W + 1);
                 })
-                .slice(0, 6)
+                
+                .slice(0, 8)
                 .map((e) => {
                   const r = e.getBoundingClientRect();
                   const chain = [];
