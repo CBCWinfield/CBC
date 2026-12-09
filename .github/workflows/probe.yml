@@ -1,41 +1,13 @@
 name: probe
 on: { push: { branches: [probe-isbn] } }
-permissions: { contents: write }
+permissions: { contents: read }
 jobs:
   p:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
-          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -c "v3-198" || true); echo "R sw 198: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
-          echo "R tab-translate admin (want 401): $(curl -s -o /dev/null -w '%{http_code}' $A/admin/tab-translate)"
-      - uses: actions/checkout@v4
-      - run: |
-          npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          mkdir -p shots
-          cat > t.js <<'J'
-          const { chromium } = require(process.env.NODE_PATH + '/playwright');
-          (async () => {
-            const b = await chromium.launch();
-            for (const [lang, w] of [['es', 390], ['ar', 390], ['fr', 1280], ['ko', 390], ['en', 1280]]) {
-              const ctx = await b.newContext({ viewport: { width: w, height: 844 }, locale: lang });
-              await ctx.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: '.heartturnglobal.org', path: '/' }]);
-              const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 100)));
-              await p.goto('https://www.heartturnglobal.org/bible/?x=' + Date.now(), { waitUntil: 'load' });
-              await p.waitForTimeout(9000);
-              const info = await p.evaluate(() => {
-                const miss = /doesn.t include this chapter|no incluye este cap/i.test(document.body.innerText);
-                const t = (s) => (document.querySelector(s) || {}).textContent || '';
-                const btn = document.querySelector('[data-lang-btn], .lang-btn, .htg-lang-btn');
-                return { ver: (window.ST && ST.tr) || '', head: t('h1').trim().slice(0, 40), btn: btn ? btn.textContent.trim().slice(0, 20) : 'no button', bad: document.body.innerHTML.includes('map"&gt;'), missing: miss, verseCount: document.querySelectorAll('[data-v], .v, sup').length };
-              });
-              console.log('R', lang, w, JSON.stringify(info), 'errors', JSON.stringify(errs.slice(0, 2)));
-              await p.screenshot({ path: `shots/${lang}-${w}.png` });
-              await ctx.close();
-            }
-            await b.close();
-          })();
-          J
-          NODE_PATH=$(npm root -g) node t.js
-          git config user.email p@x; git config user.name p
-          git checkout -q --orphan s && git rm -rfq . >/dev/null; mkdir -p o; mv shots/* o/; git add o && git commit -qm shots && git push -qf origin s:shots-lang
+          curl -s https://bible.helloao.org/api/available_translations.json -o at.json
+          node -e '
+            const j = require("./at.json"); const L = ["spa","cmn","zho","kor","vie","tgl","fil","arb","ara","heb","fra","por","rus","ukr","hin","jpn","deu","hat","swh","swa"];
+            for (const t of j.translations) if (L.includes(t.language)) console.log("R cat", t.language, t.id, "short=" + t.shortName, "books=" + t.numberOfBooks, "apo=" + (t.numberOfApocryphalBooks || 0), "pd=" + !!(t.license && t.license.publicDomain), "|", String(t.englishName || "").replace(/[^\x20-\x7e]/g, "?"));
+          '
