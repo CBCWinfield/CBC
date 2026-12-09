@@ -129,6 +129,12 @@ async function run(cf) {
         ilText: il ? il.textContent.replace(/\s+/g, ' ').trim().slice(0, 160) : '',
         box: [Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)],
         offScreen: r.left < -1 || r.right > innerWidth + 1,
+        vh: innerHeight,
+        btnRects: [...pop.querySelectorAll('[data-pop]')]
+          .filter((b) => b.getBoundingClientRect().width > 0)
+          .map((b) => { const q = b.getBoundingClientRect(); return b.textContent.trim().slice(0, 6) + '@' + Math.round(q.top) + '-' + Math.round(q.bottom); }),
+        ovf: getComputedStyle(pop).overflowY + ' sh=' + pop.scrollHeight + ' ch=' + pop.clientHeight + ' pos=' + getComputedStyle(pop).position,
+        canScrollPage: document.documentElement.scrollHeight - innerHeight - scrollY,
       };
     }, GREEK.source);
   };
@@ -186,6 +192,7 @@ async function run(cf) {
     }
     await close();
 
+    if (process.env.QUICK) { await close(); await c.close(); return; }
     // B. tap word in verse 7, Choose
     q = await word(7, 'witness');
     await tapWord(q);
