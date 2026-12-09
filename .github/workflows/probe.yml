@@ -13,4 +13,6 @@ jobs:
           V='${{ matrix.v }}'; COOKIE=${V%%|*} PLANG=${V##*|} PAGES=/,/kids/,/heartturnacademy/ NODE_PATH=$(npm root -g) node lang.js
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: shots-${{ strategy.job-index }}, path: shots }
+        with:
+          name: shots-${{ strategy.job-index }}
+          path: shots
