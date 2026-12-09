@@ -8,7 +8,7 @@ const MODES = (process.env.MODES || '390').split(','); // 390, 390app, 1280
 const ONLY = (process.env.STEPS || '').split(',').filter(Boolean);
 const SHOTS = process.env.SHOTS || 'shots';
 fs.mkdirSync(SHOTS, { recursive: true });
-const DEF = { es: 'spa_r09', 'zh-CN': 'cmn_cu1', 'zh-TW': 'cmn_cuv', ko: 'kor_old', vi: 'vie_1934', tl: 'tgl_wp', ar: 'arb_vdv', he: 'heb_mod', fr: 'fra_lsg', pt: 'por_blj', ru: 'rus_syn', uk: 'ukr_pan', hi: 'HINIRV', ja: 'jpn_kou', de: 'deu_l12', ht: 'hat_pds', sw: 'swh_bib' };
+const DEF = { en: 'KJV', es: 'spa_r09', 'zh-CN': 'cmn_cu1', 'zh-TW': 'cmn_cuv', ko: 'kor_old', vi: 'vie_1934', tl: 'tgl_wp', ar: 'arb_vdv', he: 'heb_mod', fr: 'fra_lsg', pt: 'por_blj', ru: 'rus_syn', uk: 'ukr_pan', hi: 'HINIRV', ja: 'jpn_kou', de: 'deu_l12', ht: 'hat_pds', sw: 'swh_bib' };
 const SCRIPT = { ar: /[؀-ۿ]/, he: /[֐-׿]/, 'zh-CN': /[一-鿿]/, 'zh-TW': /[一-鿿]/, ja: /[぀-ヿ]/, ko: /[가-힯]/, ru: /[Ѐ-ӿ]/, uk: /[Ѐ-ӿ]/, hi: /[ऀ-ॿ]/ };
 const UA_APP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 HTGApp/1.0';
 const out = [];
@@ -57,6 +57,7 @@ async function run(b, lang, mode) {
     await p.evaluate(() => (location.hash = location.hash.replace(/\/[A-Z0-9]{3}\/\d+.*$/, '/JHN/3'))); await p.waitForTimeout(4000);
     const d = await p.evaluate((src) => { const t = [...document.querySelectorAll('#bxRead .v')].slice(0, 5).map((e) => e.innerText).join(' '); return { hash: location.hash, ver: (document.querySelector('#bxVer') || {}).textContent, pass: (document.querySelector('#bxPass') || {}).textContent, n: document.querySelectorAll('#bxRead [data-v]').length, html: document.documentElement.className.match(/translated-\w+/) + '', dir: getComputedStyle(document.querySelector('#bx') || document.body).direction, eng: /\b(the|and|God|that)\b/.test(t), script: src ? new RegExp(src).test(t) : null, len: t.length }; }, SCRIPT[lang] ? SCRIPT[lang].source : '');
     await shot('open');
+    d.fid = await p.evaluate(async () => { try { const m = location.hash.match(/^#\/([^/]+)\/([A-Z0-9]{3})\/(\d+)/); const j = await (await fetch('https://bible.helloao.org/api/' + m[1] + '/' + m[2] + '/' + m[3] + '.json')).json(); const raw = (j.chapter.content.find((x) => x.type === 'verse' && x.number === 1) || {}).content || []; const rt = raw.map((x) => (typeof x === 'string' ? x : x.text || '')).join(' '); const el = document.querySelector('#bxRead [data-v="1"]'); const shown = [...el.childNodes].filter((n) => !(n.classList && n.classList.contains('vn'))).map((n) => n.textContent).join(''); const norm = (t) => t.normalize('NFC').replace(/[\s\p{P}]+/gu, '').toLowerCase(); const a = norm(rt), b = norm(shown); return { same: a === b, rawLen: a.length, shownLen: b.length, font: el.querySelectorAll('font').length }; } catch (e) { return 'err ' + e.message.slice(0, 50); } });
     return { ok: n > 0 && d.hash.includes(DEF[lang]) && !d.eng && d.script !== false, d };
   });
   const first = await pass();
@@ -67,7 +68,8 @@ async function run(b, lang, mode) {
   });
   let localJohn = '';
   await step('picker', async () => {
-    await closeAll(p); await clickVis(p, '[data-open=books]'); await p.waitForTimeout(1000);
+    await closeAll(p); await clickVis(p, '#bxV-bible [data-open=books]'); await p.waitForTimeout(1000);
+    if (!(await p.$('#bxSheetB .bx-bk'))) { await p.evaluate(() => document.querySelector('#bxSheetB [data-open=books]').click()); await p.waitForTimeout(1000); }
     const d = await p.evaluate(() => ({ kind: document.querySelector('#bxSheet').getAttribute('data-kind'), n: document.querySelectorAll('#bxSheetB .bx-bk').length, rom: ((document.querySelector('[data-bk=ROM]') || {}).innerText || '').trim(), jhn: ((document.querySelector('[data-bk=JHN]') || {}).innerText || '').trim(), romTr: !!(document.querySelector('[data-bk=ROM] font')) }));
     localJohn = d.jhn.replace(/\s*\d+$/, '');
     await p.evaluate(() => document.querySelector('#bxSheetB [data-bk=ROM]').click()); await p.waitForTimeout(800); await p.evaluate(() => document.querySelector('[data-goch="ROM.8"]').click()); await p.waitForTimeout(3500);
@@ -80,7 +82,7 @@ async function run(b, lang, mode) {
   await step('searchEng', async () => { const r = await search(p, 'John 3:16'); return { ok: /\/JHN\/3/.test(r.hash), d: r }; });
   await closeAll(p);
   await step('searchWord', async () => {
-    const word = await p.evaluate(() => { const el = document.querySelector('#bxRead [data-v="16"]') || document.querySelector('#bxRead [data-v]'); const t = [...el.childNodes].filter((n) => !(n.classList && n.classList.contains('vn'))).map((n) => n.textContent).join(''); const ws = t.match(/[\p{L}]+/gu) || []; let w = ws.sort((a, b) => b.length - a.length)[0] || ''; if (/[一-鿿぀-ヿ]/.test(w)) w = w.slice(0, 2); return w; });
+    const word = await p.evaluate(() => { const el = document.querySelector('#bxRead [data-v="16"]') || document.querySelector('#bxRead [data-v]'); const t = [...el.childNodes].filter((n) => !(n.classList && n.classList.contains('vn'))).map((n) => n.textContent).join(''); const ws = t.match(/[\p{L}]+/gu) || []; let w = ws.sort((a, b) => b.length - a.length)[0] || ''; if (/[一-鿿぀-ヿ]/.test(w)) w = t.indexOf('神') >= 0 ? '神' : w.slice(0, 1); return w; });
     const r = await search(p, word); return { ok: r.res > 0, d: { wlen: word.length, ...r } };
   });
   await closeAll(p);
