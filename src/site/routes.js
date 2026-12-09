@@ -92,7 +92,7 @@ module.exports = (app) => {
   // Old Wix addresses, so existing links and search results still land somewhere useful.
   const OLD = { '/blank': '/about', '/blank-1': '/sermons', '/blank-2': '/give', '/blank-3': '/ministries', '/blank-4': '/connect', '/blank-4-1': '/connect', '/blank-5': '/staff', '/blank-6': '/serve', '/blank-7': null, '/event-list': '/events', '/home-1-1-1': '/', '/groups': '/connect', '/my-groups': '/connect', '/sermon': '/sermons' };
   for (const [from, to] of Object.entries(OLD)) {
-    app.get(`/site${from}`, async (req, res) => res.redirect(to === null ? `${C.CHURCH.app}/checkin/prayer` : `${baseFor(req)}${to}` || '/'));
+    app.get(`/site${from}`, async (req, res) => res.redirect(to === null ? `${C.CHURCH.app}/checkin/prayer` : `${baseFor(req)}${to}` || '/', 301));
   }
   // "Add to calendar"
   app.get('/site/events/:file', async (req, res) => {
@@ -180,6 +180,73 @@ ${Share.tags({ title, description, siteName: name, base: C.CHURCH.app, url, pic 
     res.redirect(`${base}/ride?sent=1`);
   });
 
-  // Anything else on the church domain: a friendly not-found page.
-  app.get('/site/:rest', async (req, res) => show(req, res, '404', V.notFound({ base: baseFor(req) }), { title: 'Page not found', status: 404 }));
+  // ---------- for search engines ----------
+  // robots.txt: the church website is open to search engines and points them at its sitemap; on the church app
+  // (admin.cbcwinfield.org) the library catalog is open, the staff and members' pages and the copy of the website are not.
+  app.get('/robots.txt', async (req, res) => {
+    res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    const site = SITE_HOSTS.includes(String(req.headers.host || '').split(':')[0].toLowerCase());
+    res.send(site
+      ? `User-agent: *\nAllow: /\n\nSitemap: ${C.CHURCH.site}/sitemap.xml\n`
+      : 'User-agent: *\nDisallow: /admin\nDisallow: /checkin\nDisallow: /account\nDisallow: /login\nDisallow: /count\nDisallow: /healthz\nDisallow: /site\n');
+  });
+  // The sitemap Google reads for cbcwinfield.org: every page of the church website.
+  const SITEMAP = ['', '/visit', '/about', '/ministries', '/sermons', '/events', '/staff', '/give', '/connect', '/serve', '/partners', '/ride',
+    ...Object.values(V.STORY_PAGES).map((P) => P.path), '/library'];
+  app.get('/site/sitemap.xml', async (req, res) => {
+    res.setHeader('Content-Type', 'application/xml; charset=utf-8');
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.send(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${SITEMAP.map((p) => `  <url><loc>${C.CHURCH.site}${p}</loc></url>`).join('\n')}\n</urlset>\n`);
+  });
+
+  // The old WordPress site's addresses (cbcwinfield.com, which forwards here with the path kept), each sent for good
+  // (301) to the page that took its place, so Google moves its search results here. Taken from that site's sitemaps
+  // on 8 Dec 2026. Library books (/product/<name>/) go to the same book in the library.
+  const WP = {
+    'youth-group': '/ministries', 'youth-group-registration': '/ministries', 'register-d2s': '/ministries', 'ladies-luncheon': '/ministries',
+    'womens-ministry': '/ministries', 'mens-breakfast': '/ministries', 'vacation-bible-school': '/ministries', 'calendar': '/events',
+    'submit-an-event': '/events', 'sunday-morning-opportunities-for-bible-study': '/connect', 'small-groups': '/connect', 'members': '/connect',
+    'activity': '/connect', 'submit-website-and-or-social-media-content': '/connect', 'church-revitalization': '/about', 'who-are-we': '/about',
+    'operation-christmas-child': '/partners', 'casas-por-cristo': '/partners', 'baby-bottle-project': '/partners', 'get-involved': '/serve',
+    'past-sermons': '/sermons', 'privacy-statement-us': '/privacy', 'cookie-policy-us': '/privacy', 'disclaimer': '/terms',
+    'library-books': 'library', 'library-news': 'library', 'reserve-library-books-online': 'library', 'shop': 'library',
+    'my-account': 'library', 'checkout': 'library', 'cart': 'library',
+  };
+  // the old news posts, by what they were about
+  const wpPost = (slug) => (/occ|christmas|shoe-box|soap|washcloth|hygiene|clothing|ideas|school-suppl|wrapping|toys|baby-bottle|casas/.test(slug) ? '/partners'
+    : /vbs|bible-drill|youth|nerf|pool|summer|dare-2-share|piecemakers|childrens-worship|letter-to-parents/.test(slug) ? '/ministries'
+      : /bible-study|requests|word|godliness|love-others/.test(slug) ? '/connect' : null);
+  const wpGo = (req, res, to) => {
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.redirect(to === 'library' ? C.CHURCH.app : `${baseFor(req)}${to}` || '/', 301);
+  };
+  let slugs = null; // book title as WordPress wrote it in the address → book id, read once
+  const wpSlug = (t) => String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/['’]/g, '').replace(/&/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  app.get('/site/product/:slug', async (req, res) => {
+    const slug = String(req.params.slug || '').toLowerCase();
+    if (!slugs || Date.now() - slugs.at > 3600000) {
+      const rows = await db.many('SELECT id, title FROM books WHERE active ORDER BY id').catch(() => []);
+      const m = new Map();
+      for (const b of rows) { const k = wpSlug(b.title); if (!m.has(k)) m.set(k, b.id); }
+      slugs = { at: Date.now(), m };
+    }
+    // WordPress added -2, -3... to a second copy's address
+    const id = slugs.m.get(slug) || slugs.m.get(slug.replace(/-\d+$/, ''));
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.redirect(id ? `${C.CHURCH.app}/books/${id}` : `${C.CHURCH.app}/?q=${encodeURIComponent(slug.replace(/-\d+$/, '').replace(/-/g, ' '))}`, 301);
+  });
+  for (const p of ['/site/product-category/:a', '/site/product-category/:a/:b']) app.get(p, (req, res) => wpGo(req, res, 'library'));
+  for (const p of ['/site/event/:a', '/site/event/:a/:b']) app.get(p, (req, res) => wpGo(req, res, '/events'));
+  for (const p of ['/site/category/:a', '/site/category/:a/:b', '/site/category/:a/:b/:c']) {
+    app.get(p, (req, res) => wpGo(req, res, /library/.test(req.path) ? 'library' : /occ|christmas|baby-bottle|casas/.test(req.path) ? '/partners' : '/ministries'));
+  }
+
+  // Anything else on the church domain: an old WordPress address, or a friendly not-found page.
+  app.get('/site/:rest', async (req, res) => {
+    const slug = String(req.params.rest || '').toLowerCase();
+    const to = WP[slug] || wpPost(slug);
+    if (to) return wpGo(req, res, to);
+    return show(req, res, '404', V.notFound({ base: baseFor(req) }), { title: 'Page not found', status: 404 });
+  });
 };

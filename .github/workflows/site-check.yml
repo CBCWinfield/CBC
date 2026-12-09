@@ -20,7 +20,7 @@ jobs:
         with:
           node-version: 22
       - id: run
-        run: node scripts/site-check.js https://www.cbcwinfield.org 2>&1 | tee check.log; exit ${PIPESTATUS[0]}
+        run: node scripts/site-check.js https://cbcwinfield.org 2>&1 | tee check.log; exit ${PIPESTATUS[0]}
       - name: Open an issue when something is broken
         if: failure() && github.event_name == 'schedule'
         uses: actions/github-script@v7

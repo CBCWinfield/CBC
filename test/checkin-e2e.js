@@ -468,10 +468,30 @@ class Browser {
   });
   r = await asHost('cbcwinfield.org', '/');
   assert.match(r.body, /A church family on Wheat Road/, 'cbcwinfield.org shows the church home page');
-  r = await asHost('www.cbcwinfield.org', '/staff');
+  r = await asHost('cbcwinfield.org', '/staff');
   assert.match(r.body, /Blake &amp; Ruth Orr/);
+  assert.match(r.body, /<link rel="canonical" href="https:\/\/cbcwinfield\.org\/staff">/, 'pages name cbcwinfield.org as their address');
+  r = await asHost('www.cbcwinfield.org', '/staff');
+  assert.deepStrictEqual([r.status, r.location], [301, 'https://cbcwinfield.org/staff'], 'www goes for good to cbcwinfield.org');
   r = await asHost('cbcwinfield.org', '/blank-5');
-  assert.strictEqual(r.location, '/staff', 'old Wix staff link redirects');
+  assert.deepStrictEqual([r.status, r.location], [301, '/staff'], 'old Wix staff link redirects for good');
+  // for Google: robots.txt, the sitemap, and the old WordPress site's addresses
+  r = await asHost('cbcwinfield.org', '/robots.txt');
+  assert.match(r.body, /Sitemap: https:\/\/cbcwinfield\.org\/sitemap\.xml/);
+  r = await asHost('admin.cbcwinfield.org', '/robots.txt');
+  assert.match(r.body, /Disallow: \/admin/);
+  r = await asHost('cbcwinfield.org', '/sitemap.xml');
+  assert.match(r.body, /<loc>https:\/\/cbcwinfield\.org\/visit<\/loc>/);
+  assert.match(r.body, /<loc>https:\/\/cbcwinfield\.org\/christmas-story<\/loc>/);
+  for (const [from, to] of [['/who-are-we/', '/about'], ['/past-sermons/', '/sermons'], ['/calendar/', '/events'], ['/event/ladies-luncheon/', '/events'],
+    ['/operation-christmas-child/', '/partners'], ['/vbs-2024-breaker-rock-beach-jesus-is-life/', '/ministries'], ['/category/ministry/library/', null], ['/disclaimer/', '/terms']]) {
+    r = await asHost('cbcwinfield.org', from);
+    assert.strictEqual(r.status, 301, from);
+    if (to) assert.strictEqual(r.location, to, from); else assert.match(r.location, /^https?:\/\/[^/]+$/, from);
+  }
+  r = await asHost('cbcwinfield.org', '/product/no-such-book-anywhere/');
+  assert.strictEqual(r.status, 301);
+  assert.match(r.location, /\?q=no%20such%20book%20anywhere$/, 'an old book address with no match searches the library');
   r = await asHost('cbcwinfield.org', '/css/site.css');
   assert.strictEqual(r.status, 200, 'shared files still load on the church domain');
   r = await visitor.go('/site/nothing-here');

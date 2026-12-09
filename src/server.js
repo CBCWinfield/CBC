@@ -15,6 +15,15 @@ const PORT = Number(process.env.PORT || 3000);
 const TRUST_PROXY = process.env.NODE_ENV === 'production' || process.env.TRUST_PROXY === '1';
 
 // Client IP (Render sits behind a proxy).
+// One address for the church website: www.cbcwinfield.org goes for good to cbcwinfield.org, so Google lists one.
+app.use(async (req, res, next) => {
+  if (String(req.headers.host || '').split(':')[0].toLowerCase() === 'www.cbcwinfield.org') {
+    res.statusCode = 301;
+    res.setHeader('Location', `https://cbcwinfield.org${req.url || '/'}`);
+    return res.end();
+  }
+  await next();
+});
 app.use(async (req, res, next) => {
   const fwd = TRUST_PROXY && req.headers['x-forwarded-for'];
   req.ip = fwd ? String(fwd).split(',')[0].trim() : req.socket.remoteAddress;

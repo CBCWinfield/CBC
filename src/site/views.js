@@ -148,6 +148,7 @@ function layout({ title, desc, page, body, base = '', head, season = 'wheat', st
 <title>${title ? `${title} | Central Baptist Church` : 'Central Baptist Church | Winfield, Kansas'}</title>
 <meta name="description" content="${desc || `Central Baptist Church is a Southern Baptist church family on Wheat Road in Winfield, Kansas, for ${years()} years. Sundays at 9:30 and 10:45 AM, Wednesdays at 6:00 PM.`}">
 <meta name="theme-color" content="#132F1F">
+${here && page !== '404' ? html`<link rel="canonical" href="${CHURCH.site}${here === '/' ? '' : here}">` : ''}
 ${Share.tags({
     title: shareTitle || (title ? `${title} | Central Baptist Church` : 'Central Baptist Church | Winfield, Kansas'),
     description: desc || `A church family on Wheat Road in Winfield, Kansas, for ${years()} years. Sundays at 9:30 and 10:45 AM, Wednesdays at 6:00 PM.`,

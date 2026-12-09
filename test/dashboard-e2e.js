@@ -35,7 +35,7 @@ const form = (o) => ({ method: 'POST', headers: { 'Content-Type': 'application/x
   assert.strictEqual(x.status, 302); assert.match(x.location, /^https?:\/\/[^/]+\/$/);
   const app = x.location.replace(/\/$/, '');
   assert.deepStrictEqual(await raw('/library', 'cbcwinfield.org'), { status: 302, location: `${app}/` });
-  assert.deepStrictEqual(await raw('/library/', 'www.cbcwinfield.org'), { status: 302, location: `${app}/` });
+  assert.deepStrictEqual(await raw('/library/', 'www.cbcwinfield.org'), { status: 301, location: 'https://cbcwinfield.org/library/' });
   assert.deepStrictEqual(await raw('/library/books/12/checkout?from=site', 'cbcwinfield.org'), { status: 302, location: `${app}/books/12/checkout?from=site` });
   assert.deepStrictEqual(await raw('/library/catalog?audience=Children&q=noah', 'cbcwinfield.org'), { status: 302, location: `${app}/catalog?audience=Children&q=noah` });
   assert.strictEqual((await raw('/libraryx', 'cbcwinfield.org')).status, 404);
