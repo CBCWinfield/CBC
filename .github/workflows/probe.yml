@@ -1,13 +1,15 @@
 name: probe
-on: { push: { branches: [probe-isbn] } }
+on: { push: { branches: [probe-qa-lang] } }
 jobs:
   p:
     runs-on: ubuntu-latest
+    timeout-minutes: 40
     steps:
       - run: |
-          A=https://heartturn-accounts.onrender.com
-          echo "R 5b POST data-delete confirm=DELETE no auth: $(curl -s -w ' -> %{http_code}' --max-time 60 -X POST -H 'content-type: application/json' -H 'origin: https://www.heartturnglobal.org' -d '{"confirm":"DELETE","kinds":[]}' $A/account/data-delete | head -c 300)"
-          echo "R 5b POST delete-request {\"email\":\"\"}: $(curl -s -w ' -> %{http_code}' --max-time 60 -X POST -H 'content-type: application/json' -d '{"email":""}' $A/account/delete-request | head -c 300)"
+          for i in $(seq 1 40); do
+            if curl -s "https://www.heartturnglobal.org/bible/sw.js?n=$RANDOM" | grep -q "v3-211"; then echo "R sw.js has v3-211 (try $i)"; break; fi
+            echo "R sw.js not yet v3-211: $(curl -s "https://www.heartturnglobal.org/bible/sw.js?n=$RANDOM" | grep -o "v3-[0-9]*" | head -1)"; sleep 30
+          done
       - run: |
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
           mkdir -p shots
@@ -15,31 +17,66 @@ jobs:
           const { chromium } = require('playwright');
           const B = 'https://www.heartturnglobal.org';
           const PHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
-          const APP = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 HTGApp/1.0';
+          const cases = [
+            ['ar', 'رومية 8:28', 'ref'], ['ar', 'يوحنا 3:16', 'ref'], ['ar', 'محبة', 'search'],
+            ['zh-CN', '爱', 'search'], ['zh-TW', '愛', 'search'],
+            ['ru', 'Римлянам 8:28', 'ref'], ['es', 'Juan 3:16', 'ref'],
+            ['en', 'John 3:16', 'ref'], ['en', 'trinity', 'search'],
+          ];
           (async () => {
             const br = await chromium.launch();
-            for (const [tag, ua, w] of [['web1280', undefined, 1280], ['web390', PHONE, 390], ['app390', APP, 390]]) {
-              const c = await br.newContext({ viewport: { width: w, height: 800 }, userAgent: ua, isMobile: w < 500, hasTouch: w < 500 });
+            // home page SVG path check, plain and translated
+            for (const lang of ['en', 'ar']) {
+              const c = await br.newContext({ viewport: { width: 390, height: 844 }, userAgent: PHONE, isMobile: true, hasTouch: true });
+              if (lang !== 'en') await c.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: '.heartturnglobal.org', path: '/' }]);
               const p = await c.newPage(); const errs = [];
-              p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
-              p.on('pageerror', e => errs.push(String(e).slice(0, 160)));
-              await p.goto(B + '/delete-account/#data', { waitUntil: 'load' });
-              for (const t of [0, 1500, 4000]) {
-                await p.waitForTimeout(t ? t - (t === 4000 ? 1500 : 0) : 0);
+              p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+              p.on('pageerror', e => errs.push('PAGEERROR ' + String(e).slice(0, 200)));
+              await p.goto(B + '/', { waitUntil: 'load' }); await p.waitForTimeout(6000);
+              await p.screenshot({ path: 'shots/home-' + lang + '.png' });
+              const svg = errs.filter(e => /path|svg|attribute d/i.test(e));
+              console.log('R home ' + lang + ' svgPathErrors=' + svg.length + ' ' + JSON.stringify(svg));
+              console.log('R home ' + lang + ' allErrors ' + JSON.stringify(errs));
+              await c.close();
+            }
+            for (const [lang, q, kind] of cases) {
+              const c = await br.newContext({ viewport: { width: 390, height: 844 }, userAgent: PHONE, isMobile: true, hasTouch: true });
+              await c.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: '.heartturnglobal.org', path: '/' }]);
+              const p = await c.newPage(); const errs = [];
+              p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 200)); });
+              p.on('pageerror', e => errs.push('PAGEERROR ' + String(e).slice(0, 200)));
+              const tag = lang + ' "' + q + '"';
+              try {
+                await p.goto(B + '/bible/', { waitUntil: 'load' });
+                await p.waitForSelector('#bxQ', { timeout: 30000 });
+                await p.waitForTimeout(7000); // let translate + catalog settle
+                const sw = await p.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.controller ? navigator.serviceWorker.controller.scriptURL : 'none');
+                const before = await p.evaluate(() => location.hash);
+                await p.fill('#bxQ', q);
+                await p.press('#bxQ', 'Enter');
+                await p.waitForTimeout(kind === 'ref' ? 4000 : 15000);
                 const r = await p.evaluate(() => {
-                  const e = document.getElementById('data'); const b = e && e.getBoundingClientRect();
-                  const sc = [document.scrollingElement, document.body, document.querySelector('main')].filter(Boolean).map(x => (x.tagName) + ':' + Math.round(x.scrollTop));
-                  return { dataTop: b && Math.round(b.top), scrollY: Math.round(scrollY), scrollers: sc, focused: document.activeElement && (document.activeElement.id || document.activeElement.tagName) };
+                  const t = document.querySelector('.bx-title');
+                  const sh = document.getElementById('bxSheet');
+                  const sr = document.getElementById('bxSR');
+                  const txt = sr ? sr.innerText : '';
+                  const nums = (txt.match(/[\d,]+\s*(verses?|passages?|results?|matches|times)/gi) || []).slice(0, 4);
+                  const sel = document.querySelector('.bx-v.sel, .sel[data-v], [data-v].on');
+                  return {
+                    hash: decodeURIComponent(location.hash).slice(0, 60),
+                    title: t ? t.innerText.replace(/\s+/g, ' ').slice(0, 40) : null,
+                    lang: document.documentElement.lang, translated: document.documentElement.className.match(/translated-\w+/) + '',
+                    sheetOpen: sh ? !sh.hidden : false,
+                    srLen: txt.length, counts: nums,
+                    srItems: sr ? sr.querySelectorAll('[data-ref],[data-v],a[href*="#"],button[data-go],li').length : 0,
+                    srHead: txt.replace(/\s+/g, ' ').slice(0, 120),
+                    selVerse: sel ? (sel.getAttribute('data-v') || sel.id) : null,
+                  };
                 });
-                console.log('R direct #data ' + tag + ' t=' + t + ' ' + JSON.stringify(r));
-              }
-              await p.screenshot({ path: 'shots/direct-data-' + tag + '.png' });
-              console.log('R direct #data ' + tag + ' errs ' + JSON.stringify(errs));
-              // in-page hash change too
-              await p.evaluate(() => { location.hash = ''; scrollTo(0, 0); });
-              await p.evaluate(() => { location.hash = '#data'; });
-              await p.waitForTimeout(800);
-              console.log('R hashchange #data ' + tag + ' dataTop=' + await p.evaluate(() => Math.round(document.getElementById('data').getBoundingClientRect().top)));
+                console.log('R ' + tag + ' sw=' + sw.replace(/.*\//, '') + ' before=' + before + ' ' + JSON.stringify(r));
+                await p.screenshot({ path: 'shots/' + lang + '-' + kind + '-' + q.replace(/[^\w]/g, '') + Math.random().toString(36).slice(2, 5) + '.png' });
+              } catch (e) { console.log('R ' + tag + ' FAIL ' + String(e).slice(0, 200)); }
+              console.log('R ' + tag + ' errors ' + JSON.stringify(errs));
               await c.close();
             }
             await br.close();
