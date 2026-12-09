@@ -6,20 +6,26 @@ jobs:
     steps:
       - run: |
           B=https://www.heartturnglobal.org
-          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -c "v3-199" || true); echo "R sw 199: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -c "v3-200" || true); echo "R sw 200: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
+          echo "R home kids link: $(curl -s "$B/?x=$RANDOM" | grep -oE '<a href="/kids/welcome/"[^>]*>Kids' | head -1)"
+          echo "R any kids target blank (want 0): $(curl -s "$B/?x=$RANDOM" | grep -cE 'kids/welcome/"[^>]*target="_blank')"
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
           cat > t.js <<'J'
           const { chromium } = require(process.env.NODE_PATH + '/playwright');
           (async () => {
             const b = await chromium.launch();
-            for (const [lang, w] of [['es',390],['ar',390],['zh-CN',390],['ko',390],['fr',1280],['de',1280],['ru',390],['en',1280]]) {
+            for (const w of [1280, 390]) {
               const ctx = await b.newContext({ viewport: { width: w, height: 844 } });
-              await ctx.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: '.heartturnglobal.org', path: '/' }]);
-              const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message.slice(0, 100)));
-              await p.goto('https://www.heartturnglobal.org/bible/?x=' + Date.now() + '#JHN.1', { waitUntil: 'load' });
-              await p.waitForTimeout(12000);
-              const r = await p.evaluate(() => ({ missing: /include this chapter|no incluye este cap/i.test(document.body.innerText), head: ((document.querySelector('.chap-title, h2, h1')||{}).innerText||'').trim().slice(0,30), ver: ((document.querySelector('[data-version], .ver-btn, .bx-ver')||{}).innerText||'').trim().slice(0,20), verses: document.querySelectorAll('[data-v]').length }));
-              console.log('R', lang, w, JSON.stringify(r), JSON.stringify(errs.slice(0,2)));
+              const p = await ctx.newPage();
+              await p.goto('https://www.heartturnglobal.org/bible/?x=' + Date.now(), { waitUntil: 'load' });
+              await p.waitForTimeout(3000);
+              const before = ctx.pages().length;
+              if (w < 500) { await p.click('text=Menu').catch(()=>{}); await p.waitForTimeout(800); }
+              await p.click('header a[href="/kids/welcome/"], nav a[href="/kids/welcome/"]', { timeout: 8000 }).catch(e => console.log('R', w, 'click err', e.message.slice(0,80)));
+              await p.waitForTimeout(5000);
+              const after = ctx.pages().length, url1 = p.url();
+              await p.goBack({ waitUntil: 'load' }).catch(()=>{}); await p.waitForTimeout(3000);
+              console.log('R', w, 'tabs before/after', before, after, 'kids url', url1.replace(/\?.*/, ''), 'back to', p.url().replace(/\?.*/, ''));
               await ctx.close();
             }
             await b.close();
