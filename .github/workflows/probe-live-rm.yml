@@ -19,6 +19,8 @@ jobs:
             echo "R STEP2 $u -> $c bytes=$(wc -c </tmp/b) ryker=$(grep -ci 'ryker view' /tmp/b)"
             c0=$(curl -s -o /dev/null -w "%{http_code} %{redirect_url}" "$B$u")
             echo "R STEP2 $u (no -L, no query) -> $c0"
+            curl -sI "$B$u?n=$RANDOM" | grep -iE "^(cf-cache-status|age|x-render|cache-control|last-modified|content-type|server):" | tr -d '\r' | sed "s|^|R STEP2   $u hdr |"
+            [ "$u" = "/prophecy/" ] && head -c 520 /tmp/b | tr '\n' ' ' | sed 's/^/R STEP2   prophecy body: /' && echo
           done
           curl -s "$B/bible/plans.js?n=$RANDOM" | grep -o "Jesus Is Coming[^\"]\{0,40\}" | head -3 | sed 's/^/R STEP4 plans.js: /'
           echo "R STEP4 plans.js count=$(curl -s "$B/bible/plans.js?n=$RANDOM" | grep -c 'Jesus Is Coming')"
