@@ -49,9 +49,12 @@ async function run(b, lang, mode) {
   const step = async (name, fn) => { if (ONLY.length && !ONLY.includes(name)) return; const e0 = errs.length; try { const r = await fn(); res[name] = r.ok ? 'PASS' : 'FAIL'; R(tag, name, r.ok ? 'PASS' : 'FAIL', JSON.stringify(r.d || {}).slice(0, 300)); } catch (e) { res[name] = 'ERR'; R(tag, name, 'ERR', e.message.split('\n')[0].slice(0, 160)); } if (errs.length > e0) R(tag, name, 'errors', JSON.stringify(errs.slice(e0, e0 + 3))); };
   const shot = (n) => p.screenshot({ path: `${SHOTS}/${lang}-${mode}-${n}.jpg`, type: 'jpeg', quality: 45 }).catch(() => {});
 
-  await p.goto(BASE + '/bible/?x=' + Date.now() + '#/x/JHN/3', { waitUntil: 'load', timeout: 60000 }).catch((e) => R(tag, 'goto', e.message.slice(0, 80)));
+  await p.addInitScript(() => { try { localStorage.setItem('htg.bible.tour', JSON.stringify({ done: 1, at: Date.now() })); } catch (e) {} });
+  await p.goto(BASE + '/bible/?x=' + Date.now(), { waitUntil: 'load', timeout: 60000 }).catch((e) => R(tag, 'goto', e.message.slice(0, 80)));
   await step('open', async () => {
     const n = await waitVerses(p, 30000); await p.waitForTimeout(6000);
+    await p.evaluate(() => { const k = document.querySelector('[data-tourskip]'); if (k) k.click(); });
+    await p.evaluate(() => (location.hash = location.hash.replace(/\/[A-Z0-9]{3}\/\d+.*$/, '/JHN/3'))); await p.waitForTimeout(4000);
     const d = await p.evaluate((src) => { const t = [...document.querySelectorAll('#bxRead .v')].slice(0, 5).map((e) => e.innerText).join(' '); return { hash: location.hash, ver: (document.querySelector('#bxVer') || {}).textContent, pass: (document.querySelector('#bxPass') || {}).textContent, n: document.querySelectorAll('#bxRead [data-v]').length, html: document.documentElement.className.match(/translated-\w+/) + '', dir: getComputedStyle(document.querySelector('#bx') || document.body).direction, eng: /\b(the|and|God|that)\b/.test(t), script: src ? new RegExp(src).test(t) : null, len: t.length }; }, SCRIPT[lang] ? SCRIPT[lang].source : '');
     await shot('open');
     return { ok: n > 0 && d.hash.includes(DEF[lang]) && !d.eng && d.script !== false, d };
@@ -67,7 +70,7 @@ async function run(b, lang, mode) {
     await closeAll(p); await clickVis(p, '[data-open=books]'); await p.waitForTimeout(1000);
     const d = await p.evaluate(() => ({ kind: document.querySelector('#bxSheet').getAttribute('data-kind'), n: document.querySelectorAll('#bxSheetB .bx-bk').length, rom: ((document.querySelector('[data-bk=ROM]') || {}).innerText || '').trim(), jhn: ((document.querySelector('[data-bk=JHN]') || {}).innerText || '').trim(), romTr: !!(document.querySelector('[data-bk=ROM] font')) }));
     localJohn = d.jhn.replace(/\s*\d+$/, '');
-    await clickVis(p, '[data-bk=ROM]'); await p.waitForTimeout(800); await clickVis(p, '[data-goch="ROM.8"]'); await p.waitForTimeout(3500);
+    await p.evaluate(() => document.querySelector('#bxSheetB [data-bk=ROM]').click()); await p.waitForTimeout(800); await p.evaluate(() => document.querySelector('[data-goch="ROM.8"]').click()); await p.waitForTimeout(3500);
     d.after = await pass(); d.hash = await p.evaluate(() => location.hash);
     return { ok: d.n >= 66 && /\/ROM\/8/.test(d.hash), d };
   });
@@ -104,7 +107,7 @@ async function run(b, lang, mode) {
   await step('compare', async () => {
     await clickVis(p, '#bxCmp'); await p.waitForTimeout(2000);
     const d = await p.evaluate(() => { const sh = document.querySelector('#bxSheet:not([hidden])'); return { kind: sh && sh.getAttribute('data-kind'), btns: sh ? sh.querySelectorAll('button').length : 0, kjv: sh ? /KJV|King James/.test(sh.innerText) : false }; });
-    const k = await vis(p, '#bxSheet [data-cmp="KJV"], #bxSheet [data-v2="KJV"], #bxSheet [data-ver="KJV"], #bxSheet [data-tr2="KJV"]');
+    d.first = await p.evaluate(() => { const b = document.querySelector('#bxSheetB [data-ver]'); return b ? b.getAttribute('data-ver') : ''; }); const k = await p.$('#bxSheetB [data-ver="KJV"]');
     if (k) { await k.click(); await p.waitForTimeout(4000); } else { const any = await p.$$('#bxSheet button'); d.attrs = await p.evaluate(() => [...document.querySelectorAll('#bxSheet button')].slice(0, 6).map((b) => [...b.attributes].map((a) => a.name + '=' + a.value.slice(0, 15)).join(' '))); }
     d.c2 = await p.evaluate(() => document.querySelectorAll('#bxRead .c2').length); d.c2eng = await p.evaluate(() => /\b(the|and|God)\b/.test([...document.querySelectorAll('#bxRead .c2')].slice(0, 4).map((e) => e.innerText).join(' ')));
     await shot('compare');
@@ -124,11 +127,12 @@ async function run(b, lang, mode) {
     await p.click('#bxRead [data-vn="16"]'); await p.waitForTimeout(1200);
     const ref = await p.evaluate(() => ((document.querySelector('#bxSel b') || {}).innerText || ''));
     await clickVis(p, '#bxSel [data-act=share]'); await p.waitForTimeout(4000);
-    const d = await p.evaluate(() => { const sh = document.querySelector('#bxSheet:not([hidden])'); return { kind: sh && sh.getAttribute('data-kind'), img: sh ? sh.querySelectorAll('img,canvas').length : 0, t: sh ? sh.innerText.length : 0, head: (document.querySelector('#bxSheetH') || {}).innerText }; });
+    const d = await p.evaluate(() => { const sh = document.querySelector('dialog.hb[open]') || document.querySelector('#bxSheet:not([hidden])'); return { kind: sh && (sh.getAttribute('data-kind') || sh.className), img: sh ? sh.querySelectorAll('img,canvas').length : 0, t: sh ? sh.innerText.length : 0, txt: sh ? sh.innerText.replace(/\s+/g, ' ').slice(0, 0) : '', hasRef: sh ? sh.innerText : '' }; });
+    d.refInShare = !!localJohn && d.hasRef.includes(localJohn); d.hasRef = d.hasRef.length;
     d.ref = ref;
-    d.refLocal = localJohn && ref.includes(localJohn);
+    d.refLocal = !!localJohn && ref.includes(localJohn); await p.evaluate(() => { const g = document.querySelector('dialog.hb[open]'); if (g) g.close(); });
     await shot('share');
-    return { ok: !!d.kind && d.refLocal, d };
+    return { ok: !!d.kind && d.refLocal && d.refInShare, d };
   });
   await closeAll(p);
   await step('highlightNote', async () => {
@@ -138,7 +142,7 @@ async function run(b, lang, mode) {
     await closeAll(p);
     await p.click('#bxRead [data-vn="16"]'); await p.waitForTimeout(1000);
     await clickVis(p, '#bxSel [data-act=note]'); await p.waitForTimeout(1200);
-    const ta = await vis(p, 'textarea.bx-note'); let saved = false;
+    const ta = await p.$('textarea.bx-note'); let saved = false;
     if (ta) { await ta.fill('qa note ' + Date.now()); await p.waitForTimeout(1500); await closeAll(p); saved = await p.evaluate(() => Object.keys(localStorage).some((k) => (localStorage.getItem(k) || '').includes('qa note'))); }
     return { ok: hl && saved, d: { hl, ta: !!ta, saved } };
   });
