@@ -100,6 +100,12 @@ async function fresh() {
                   }
                   return '[' + Math.round(r.left) + '..' + Math.round(r.right) + '] ' + JSON.stringify(e.textContent.trim().slice(0, 70)) + ' <- ' + chain.join(' < ');
                 }),
+              liDetail: (() => {
+                const li = [...document.querySelectorAll('.hn-bl li')].find((l) => l.getBoundingClientRect().width > l.parentElement.getBoundingClientRect().width + 1);
+                if (!li) return 'no wide li';
+                const nw = [...li.querySelectorAll('*')].filter((e) => !/normal/.test(getComputedStyle(e).whiteSpace) || getComputedStyle(e).display !== 'inline').map((e) => e.tagName.toLowerCase() + '.' + String(e.className).slice(0, 30) + '{' + getComputedStyle(e).display + ',' + getComputedStyle(e).whiteSpace + ',' + getComputedStyle(e).overflowWrap + ',w' + Math.round(e.getBoundingClientRect().width) + '}');
+                return { gtc: getComputedStyle(li.parentElement).gridTemplateColumns, liGtc: getComputedStyle(li).gridTemplateColumns, nw: nw.slice(0, 12), cite: (li.querySelector('cite') || {}).outerHTML?.slice(0, 400) };
+              })(),
               tight: [...document.querySelectorAll('.htg-tight')].map((e) => e.className),
               popCss: [...document.querySelectorAll('link[href*="bible-pop.css"]')].map((l) => l.getAttribute('href').replace(/^.*\//, '')),
               fab: (() => {
@@ -139,7 +145,7 @@ async function fresh() {
           R(`${tag}: h1="${m.h1}" tight=${JSON.stringify(m.tight)}`);
           R(`${tag}: controls ${JSON.stringify(m.ctl)} refs ${JSON.stringify(m.refs)} pageerrors=${errs.length} ${errs.slice(0, 2).join(' || ')}`);
           R(`${tag}: popCss=${JSON.stringify(m.popCss)} fab=${JSON.stringify(m.fab)}`);
-          for (const c of m.culprits) R(`${tag}: culprit ${c}`);
+          R(`${tag}: liDetail ${JSON.stringify(m.liDetail)}`);
           R(`${tag}: voice=${JSON.stringify(m.voice)}`);
           await p.screenshot({ fullPage: true, path: `shots/bn-${lang}-${path.replace(/\W+/g, '_')}-${w}.png` }).catch(() => {});
         } catch (e) {
