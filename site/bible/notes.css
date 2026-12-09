@@ -1,0 +1,780 @@
+/* God's Word notes (bible/src/app/36-notes.js): the Notes view in the Journal tab, an open note, "Add to a note",
+   and the tray to drop verses and words on. Uses the journal's colors (journal.css); night is body.bx-dark / .hj-dark. */
+.hn-dock,
+.hn-print {
+  --hj-paper: #ffffff;
+  --hj-wash: #f2f6f9;
+  --hj-ink: #14202c;
+  --hj-soft: #4b5d6e;
+  --hj-line: #dce5ec;
+  --hj-sky: #5bc2f7;
+  --hj-sky-ink: #0a6896;
+  --hj-sky-wash: #e4f4fd;
+  --hj-ui: 'Sofia Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --hj-read: 'Source Serif 4', Georgia, serif;
+  --hj-disp: 'Sofia Sans Extra Condensed', 'Sofia Sans', sans-serif;
+}
+body.bx-dark .hn-dock,
+.hn-dock.hj-dark {
+  --hj-paper: #0f1d2b;
+  --hj-wash: #132a40;
+  --hj-ink: #e8eef3;
+  --hj-soft: #a9bed0;
+  --hj-line: #24394d;
+  --hj-sky-ink: #5bc2f7;
+  --hj-sky-wash: #16324a;
+}
+.hj-seg:has(#hjTabN) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 540px;
+}
+@media (max-width: 420px) {
+  .hj-seg:has(#hjTabN) button {
+    gap: 5px;
+    font-size: 15px;
+  }
+  .hj-seg:has(#hjTabN) .hj-ic {
+    width: 18px;
+    height: 18px;
+  }
+}
+.hn-ic {
+  width: 18px;
+  height: 18px;
+}
+.hn-dot {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--hn-c, #7d8e9e);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--hn-c, #7d8e9e) 25%, transparent);
+}
+
+/* the Notes view */
+.hn {
+  display: grid;
+  gap: 14px;
+}
+.hn-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.hn-h {
+  margin: 0;
+  font: 800 26px/1 var(--hj-disp);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.hn-tip {
+  margin: -4px 0 0;
+  color: var(--hj-soft);
+  font-size: 15px;
+}
+.hn-tip b {
+  color: var(--hj-ink);
+}
+.hn-folders,
+.hn-pfolders {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.hn-fchip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid var(--hj-line);
+  background: var(--hj-paper);
+  color: var(--hj-ink);
+  font: 700 14.5px/1 var(--hj-ui);
+  cursor: pointer;
+}
+.hn-fchip:hover {
+  border-color: var(--hj-sky-ink);
+}
+.hn-fchip[aria-pressed='true'] {
+  background: var(--hj-ink);
+  border-color: var(--hj-ink);
+  color: var(--hj-paper);
+}
+.hn-fchip .hn-n {
+  font-weight: 800;
+  font-size: 12.5px;
+  opacity: 0.7;
+}
+.hn-fchip.hn-over,
+.hn-fchip[data-hn-fdrop].hn-over {
+  outline: 3px dashed var(--hj-sky);
+  outline-offset: 2px;
+}
+.hn-fedit {
+  background: transparent;
+  color: var(--hj-sky-ink);
+  border-style: dashed;
+}
+.hn-fchip:focus-visible,
+.hn-card:focus-visible,
+.hn-pick:focus-visible,
+.hn-cb:focus-visible,
+.hn-sw:focus-visible,
+.hn-go:focus-visible,
+.hn-dt:focus-visible {
+  outline: 3px solid var(--hj-sky);
+  outline-offset: 2px;
+}
+.hn-manage {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  background: var(--hj-wash);
+  border: 1px solid var(--hj-line);
+}
+.hn-flist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.hn-frow {
+  display: grid;
+  grid-template-columns: auto minmax(120px, 1fr) auto auto;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 8px 10px 8px 14px;
+  border-radius: 14px;
+  background: var(--hj-paper);
+  border: 1px solid var(--hj-line);
+  box-shadow: inset 4px 0 0 var(--hn-c);
+}
+.hn-fname.hj-in {
+  min-height: 42px;
+  padding: 8px 12px;
+}
+.hn-colors {
+  display: inline-flex;
+  gap: 6px;
+}
+.hn-sw {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 2px solid var(--hj-paper);
+  background: var(--hn-c);
+  box-shadow: 0 0 0 1px var(--hj-line);
+  cursor: pointer;
+  padding: 0;
+}
+.hn-sw[aria-checked='true'] {
+  box-shadow:
+    0 0 0 2px var(--hj-paper),
+    0 0 0 4px var(--hj-ink);
+}
+.hn-fbtns {
+  display: inline-flex;
+  gap: 4px;
+}
+.hn-cb {
+  width: 38px;
+  height: 38px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid var(--hj-line);
+  background: var(--hj-paper);
+  color: var(--hj-ink);
+  cursor: pointer;
+  padding: 0;
+}
+.hn-cb-sp {
+  width: 38px;
+}
+.hn-cb:hover {
+  border-color: var(--hj-sky-ink);
+}
+.hn-cb:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.hn-del {
+  color: #b3261e;
+}
+.hj-dark .hn-del,
+body.bx-dark .hn-del {
+  color: #ff8a80;
+}
+.hn-confirm {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #fdecea;
+  color: #5c1410;
+}
+.hj-dark .hn-confirm,
+body.bx-dark .hn-confirm {
+  background: #3a1d1b;
+  color: #ffd9d5;
+}
+.hn-confirm[hidden] {
+  display: none;
+}
+.hn-confirm p {
+  margin: 0;
+  flex: 1 1 220px;
+  font-weight: 600;
+}
+.hj-btn.hn-danger-btn {
+  background: #b3261e;
+  border-color: #b3261e;
+  color: #fff;
+}
+.hn-fnew,
+.hn-addv {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.hn-fnew .hj-in,
+.hn-addv .hj-in {
+  flex: 1 1 200px;
+  min-height: 44px;
+  width: auto;
+}
+.hn-addv .hj-btn,
+.hn-fnew .hj-btn {
+  min-height: 44px;
+}
+.hn-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 10px;
+}
+.hn-card {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  text-align: left;
+  padding: 14px 16px 14px 18px;
+  border-radius: 18px;
+  border: 1px solid var(--hj-line);
+  background: var(--hj-paper);
+  box-shadow: inset 4px 0 0 var(--hn-c);
+  cursor: pointer;
+}
+.hn-card:hover {
+  border-color: var(--hj-sky-ink);
+}
+.hn-card-m {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 800 12px/1.2 var(--hj-ui);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--hj-soft);
+}
+.hn-card b {
+  font: 800 18px/1.25 var(--hj-ui);
+  overflow-wrap: anywhere;
+}
+.hn-card-s {
+  color: var(--hj-soft);
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.hn-card-c {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.hn-tag {
+  display: inline-block;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--hj-sky-wash);
+  color: var(--hj-sky-ink);
+  font: 700 12.5px/1.3 var(--hj-ui);
+}
+.hn-tag-w {
+  font: 600 14px/1.2 var(--hj-read);
+  background: color-mix(in srgb, #8a6ad8 14%, var(--hj-paper));
+  color: inherit;
+}
+.hn-empty p {
+  margin: 0;
+}
+.hn-foot {
+  margin: 0;
+  color: var(--hj-soft);
+  font-size: 13px;
+}
+
+/* an open note */
+.hn-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 14px;
+  margin: 12px 0 6px;
+}
+.hn-fsel {
+  display: grid;
+  gap: 6px;
+  font: 800 15px/1.3 var(--hj-ui);
+}
+.hn-fsel select.hj-in {
+  min-height: 44px;
+  padding: 8px 12px;
+  width: auto;
+  min-width: 190px;
+}
+.hn-sug {
+  color: var(--hj-sky-ink);
+  font: 600 14px/1.4 var(--hj-ui);
+  padding-bottom: 10px;
+}
+.hn-sug:empty {
+  display: none;
+}
+.hn-blocks {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 14px;
+}
+.hn-ta {
+  width: 100%;
+  min-height: 48px;
+  resize: vertical;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: var(--hj-wash);
+  color: var(--hj-ink);
+  font: 400 17px/1.6 var(--hj-read);
+}
+.hn-ta:hover {
+  border-color: var(--hj-line);
+}
+.hn-ta:focus {
+  outline: none;
+  background: var(--hj-paper);
+  border-color: var(--hj-sky-ink);
+  box-shadow: 0 0 0 3px rgba(91, 194, 247, 0.3);
+}
+.hn-ta::placeholder {
+  color: var(--hj-soft);
+  font-style: italic;
+}
+.hn-clip {
+  margin: 0;
+  padding: 12px 14px 12px 16px;
+  border-radius: 16px;
+  border: 1px solid var(--hj-line);
+  background: var(--hj-paper);
+  box-shadow: inset 4px 0 0 var(--hj-sky);
+  display: grid;
+  gap: 6px;
+}
+.hn-clip-w {
+  box-shadow: inset 4px 0 0 #8a6ad8;
+}
+.hn-clip-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+}
+.hn-ck {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font: 800 13px/1.2 var(--hj-ui);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--hj-sky-ink);
+}
+.hn-prev .hn-ck {
+  flex-wrap: wrap;
+}
+.hn-ck b {
+  font-size: 16px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--hj-ink);
+}
+.hn-tr {
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: var(--hj-wash);
+  color: var(--hj-soft);
+  letter-spacing: 0.04em;
+}
+.hn-clip-w .hn-ck {
+  color: #6a4fc0;
+}
+.hj-dark .hn-clip-w .hn-ck {
+  color: #c2afff;
+}
+.hn-sp {
+  flex: 1;
+}
+.hn-ctools {
+  display: inline-flex;
+  gap: 4px;
+}
+.hn-ctools .hn-cb {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+.hn-vt {
+  margin: 0;
+  font: 400 17px/1.6 var(--hj-read);
+}
+.hn-go {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--hj-line);
+  background: transparent;
+  color: var(--hj-sky-ink);
+  font: 700 14px/1 var(--hj-ui);
+  cursor: pointer;
+}
+.hn-go:hover {
+  border-color: var(--hj-sky-ink);
+}
+.hn-wd {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+.hn-wo {
+  font: 600 30px/1.2 var(--hj-read);
+}
+.hn-wo.he {
+  font-size: 34px;
+}
+.hn-wt {
+  font: italic 400 18px/1.3 var(--hj-read);
+  color: var(--hj-soft);
+}
+.hn-wg {
+  margin: 0;
+  font: 700 17px/1.4 var(--hj-ui);
+}
+.hn-sn {
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--hj-wash);
+  color: var(--hj-soft);
+  font: 700 13px/1.2 var(--hj-ui);
+  vertical-align: 2px;
+}
+.hn-wgr {
+  margin: 0;
+  color: var(--hj-soft);
+  font-size: 15px;
+}
+.hn-wfrom {
+  margin: 0;
+  color: var(--hj-sky-ink);
+  font: 700 13.5px/1.3 var(--hj-ui);
+}
+.hn-acts {
+  margin-top: 6px;
+}
+.hn-saved {
+  margin: 8px 0 0;
+  min-height: 1em;
+  color: var(--hj-soft);
+  font-size: 13px;
+}
+
+/* "Add to a note" */
+.hn-prev .hn-clip {
+  background: var(--hj-wash);
+}
+.hn-pick {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-align: left;
+  min-height: 56px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--hj-line);
+  background: var(--hj-paper);
+  box-shadow: inset 4px 0 0 var(--hn-c, transparent);
+  cursor: pointer;
+}
+.hn-pick:hover {
+  border-color: var(--hj-sky-ink);
+}
+.hn-pick span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.hn-pick b {
+  font: 800 16.5px/1.25 var(--hj-ui);
+  overflow-wrap: anywhere;
+}
+.hn-pick small {
+  color: var(--hj-soft);
+  font: 600 13.5px/1.3 var(--hj-ui);
+}
+.hn-pick-new {
+  margin-top: 14px;
+  background: var(--hj-sky-wash);
+  border-color: transparent;
+}
+.hn-pick-new .hj-ic {
+  width: 24px;
+  height: 24px;
+  color: var(--hj-sky-ink);
+}
+.hn-k {
+  margin: 18px 0 8px;
+  font: 800 12.5px/1.2 var(--hj-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hj-soft);
+}
+.hn-picks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+/* the tray to drop on, at the side while something is dragged */
+.hn-dock {
+  position: fixed;
+  right: 16px;
+  top: 50%;
+  z-index: 70;
+  width: 260px;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 22px;
+  background: var(--hj-paper);
+  color: var(--hj-ink);
+  border: 1px solid var(--hj-line);
+  box-shadow: 0 24px 60px rgba(4, 16, 28, 0.28);
+  font: 400 15px/1.4 var(--hj-ui);
+  transform: translate(24px, -50%);
+  opacity: 0;
+  transition:
+    transform 0.18s ease-out,
+    opacity 0.18s;
+}
+.hn-dock.on {
+  transform: translate(0, -50%);
+  opacity: 1;
+}
+.hn-dock * {
+  box-sizing: border-box;
+}
+.hn-dk-h {
+  margin: 0 0 4px;
+  font-weight: 600;
+  color: var(--hj-soft);
+}
+.hn-dk-h b {
+  color: var(--hj-ink);
+}
+.hn-dk-k {
+  margin: 8px 0 0;
+  font: 800 11.5px/1.2 var(--hj-ui);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--hj-soft);
+}
+.hn-dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 46px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  border: 2px dashed var(--hj-line);
+  background: var(--hj-paper);
+  color: var(--hj-ink);
+  text-align: left;
+  font: inherit;
+  cursor: copy;
+  box-shadow: inset 4px 0 0 var(--hn-c, transparent);
+}
+.hn-dt span {
+  display: grid;
+  min-width: 0;
+}
+.hn-dt b {
+  font: 800 15px/1.2 var(--hj-ui);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hn-dt small {
+  color: var(--hj-soft);
+  font: 600 12.5px/1.2 var(--hj-ui);
+}
+.hn-dt-new {
+  min-height: 58px;
+  background: var(--hj-sky-wash);
+  border-color: var(--hj-sky);
+}
+.hn-dt-new .hj-ic {
+  width: 24px;
+  height: 24px;
+  color: var(--hj-sky-ink);
+}
+.hn-dt.hn-over {
+  border-style: solid;
+  border-color: var(--hj-sky-ink);
+  background: var(--hj-sky-wash);
+  transform: scale(1.02);
+}
+.hn-ghost {
+  position: fixed;
+  top: -200px;
+  left: 0;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #0b1a2a;
+  color: #fff;
+  font:
+    800 15px/1 'Sofia Sans',
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+}
+
+/* in the reader: what can be dragged, and Add to note under a word */
+#bxRead .vn,
+.bx-word[draggable='true'],
+.bx-pop-v[draggable='true'] {
+  -webkit-touch-callout: none;
+}
+#bxRead .v[draggable='true'] .vn,
+#bxRead .v.sel[draggable='true'],
+.bx-word[draggable='true'],
+.bx-pop-v[draggable='true'] {
+  cursor: grab;
+}
+.bx-gnote-row {
+  margin: 10px 0 2px;
+}
+.bx-wclip .bx-ic {
+  flex: none;
+}
+html.hj-lock .bx-toast {
+  z-index: 99;
+}
+
+/* printing one note */
+.hn-print {
+  display: none;
+}
+@media print {
+  html.hn-printing body > *:not(#hnPrint) {
+    display: none !important;
+  }
+  html.hn-printing .hn-print {
+    display: block;
+    color: #000;
+    font: 400 12pt/1.55 var(--hj-read);
+  }
+  .hn-print h1 {
+    font: 800 24pt/1.1 var(--hj-ui);
+    margin: 0 0 4pt;
+  }
+  .hn-print .hn-pmeta {
+    color: #555;
+    font: 600 10pt/1.4 var(--hj-ui);
+  }
+  .hn-print .hn-clip {
+    break-inside: avoid;
+    margin: 10pt 0;
+    padding: 8pt 12pt;
+    border: 1px solid #bbb;
+    border-left: 4px solid #3aa9e6;
+    border-radius: 6pt;
+  }
+  .hn-print .hn-clip-h {
+    min-height: 0;
+  }
+  .hn-print .hj-ic {
+    display: none;
+  }
+}
+@media (max-width: 640px) {
+  .hn-modal {
+    align-content: end;
+  }
+  .hn-frow {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    padding: 10px;
+  }
+  .hn-fname {
+    grid-column: 2 / -1;
+  }
+  .hn-colors {
+    grid-column: 1 / 3;
+    gap: 5px;
+  }
+  .hn-sw {
+    width: 24px;
+    height: 24px;
+  }
+  .hn-fbtns .hn-cb {
+    width: 36px;
+    height: 36px;
+  }
+  .hn-acts .hj-btn.hj-sm {
+    flex: 1 1 auto;
+  }
+  .hn-dock {
+    width: min(260px, calc(100vw - 32px));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hn-dock {
+    transition: none;
+  }
+}

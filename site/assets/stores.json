@@ -1,0 +1,15 @@
+{
+  "_read_me": [
+    "The Get the app buttons: the website's 'Get the Heart Turn app' sections, the footer's Get the app row, the",
+    "/get-the-app/ link, and the Bible app's Get the app (bible/src/app/33b-app-shell.js). One place for both stores.",
+    "Each store stays off until its listing is live. While both are off, nothing about the app is shown anywhere.",
+    "TO TURN THE APP STORE ON: on line 11 below, change \"appStore\": false to \"appStore\": true",
+    "TO TURN GOOGLE PLAY ON: on line 12 below, change \"googlePlay\": false to \"googlePlay\": true",
+    "Then build (python3 _build/build.py && node _build/seo_pages.js) and publish as usual.",
+    "Read by _build/getapp.py (which the site build and _build/seo_pages.js use)."
+  ],
+  "appStore": false,
+  "googlePlay": false,
+  "appStoreUrl": "https://apps.apple.com/app/id6844315372",
+  "googlePlayUrl": "https://play.google.com/store/apps/details?id=org.heartturnglobal.app"
+}

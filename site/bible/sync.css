@@ -1,0 +1,323 @@
+/* God's Word sync: the account panel at the top of the Me screen (bible/sync.js). Uses the app's colors, light and Night. */
+.bs {
+  --bs-paper: var(--bx-paper, #fff);
+  --bs-ink: var(--bx-ink, #14202c);
+  --bs-soft: var(--bx-soft, #4b5d6e);
+  --bs-line: var(--bx-line, #dce5ec);
+  --bs-wash: var(--bx-wash, #f2f6f9);
+  --bs-sky: #5bc2f7;
+  --bs-sky-ink: #0a6896;
+  --bs-ok: #1e8e4e;
+  --bs-err: #b3261e;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  padding: 20px 22px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, rgba(91, 194, 247, 0.12), rgba(91, 194, 247, 0) 60%), var(--bs-paper);
+  border: 1px solid var(--bs-line);
+  color: var(--bs-ink);
+  font:
+    400 15.5px/1.5 'Sofia Sans',
+    system-ui,
+    sans-serif;
+}
+.bx-night .bs,
+body.bx-dark .bs {
+  --bs-paper: var(--bx-paper, #0f1d2b);
+  --bs-ink: var(--bx-ink, #e8eef3);
+  --bs-soft: var(--bx-soft, #a9bed0);
+  --bs-line: var(--bx-line, #24394d);
+  --bs-wash: var(--bx-wash, #132a40);
+  --bs-sky-ink: #5bc2f7;
+  --bs-ok: #6bd69a;
+  --bs-err: #ff8a80;
+}
+.bs-ic {
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  border-radius: 14px;
+  background: rgba(91, 194, 247, 0.18);
+  color: var(--bs-sky-ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  box-sizing: border-box;
+}
+.bs-main {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.bs-h {
+  margin: 0;
+  font:
+    800 22px/1.15 'Sofia Sans Extra Condensed',
+    'Sofia Sans',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.005em;
+  font-size: 24px;
+}
+.bs-text,
+.bs-who {
+  margin: 0;
+  color: var(--bs-soft);
+}
+.bs-who b {
+  color: var(--bs-ink);
+}
+.bs-line {
+  margin: 0;
+  font-weight: 700;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.bs-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--bs-ok);
+  transform: translateY(-1px);
+}
+.bs-dot.on {
+  background: var(--bs-sky);
+  animation: bsPulse 1.2s ease-in-out infinite;
+}
+.bs-dot.off {
+  background: #9aa8b5;
+}
+.bs-dot.err {
+  background: var(--bs-err);
+}
+@keyframes bsPulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bs-dot.on {
+    animation: none;
+  }
+}
+.bs-msg {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--bs-wash);
+  font-weight: 600;
+}
+.bs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.bs .bs-btn {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid var(--bs-line);
+  background: var(--bs-paper);
+  color: var(--bs-ink);
+  font:
+    700 15px/1 'Sofia Sans',
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.bs .bs-btn:hover {
+  border-color: var(--bs-sky-ink);
+}
+.bs .bs-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.bs .bs-main-btn {
+  background: var(--bs-ink);
+  border-color: var(--bs-ink);
+  color: var(--bs-paper);
+}
+.bs .bs-danger {
+  background: var(--bs-err);
+  border-color: var(--bs-err);
+  color: #fff;
+}
+.bs-small {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--bs-soft);
+}
+.bs .bs-link {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--bs-sky-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.bs-form {
+  display: grid;
+  gap: 10px;
+  max-width: 420px;
+}
+.bs-form label {
+  display: grid;
+  gap: 4px;
+  font-weight: 700;
+  font-size: 14px;
+}
+.bs-form input {
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--bs-line);
+  background: var(--bs-paper);
+  color: var(--bs-ink);
+  padding: 0 14px;
+  font:
+    500 16px/1 'Sofia Sans',
+    system-ui,
+    sans-serif;
+}
+.bs-form input:focus {
+  outline: none;
+  border-color: var(--bs-sky-ink);
+  box-shadow: 0 0 0 3px rgba(91, 194, 247, 0.3);
+}
+.bs-hint {
+  margin-top: -6px;
+  font-size: 13px;
+  color: var(--bs-soft);
+}
+.bs-hp {
+  position: absolute !important;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.bs-confirm {
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid var(--bs-err);
+  background: var(--bs-wash);
+}
+.bs-confirm p {
+  margin: 0;
+}
+.bs :focus-visible {
+  outline: 3px solid var(--bs-sky);
+  outline-offset: 2px;
+}
+@media (max-width: 560px) {
+  .bs {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 18px 16px;
+    gap: 12px;
+  }
+  .bs-ic {
+    display: none;
+  }
+  .bs .bs-row .bs-btn {
+    flex: 1 1 auto;
+  }
+  .bs-dlg .bs {
+    padding-right: 16px;
+  }
+  .bs-dlg .bs-h {
+    padding-right: 46px;
+  }
+}
+/* sign-in on request, in a small window of its own */
+.bs-dlg {
+  border: 0;
+  padding: 0;
+  margin: auto;
+  width: min(520px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border-radius: 22px;
+  background: transparent;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.35);
+}
+.bs-dlg::backdrop {
+  background: rgba(4, 10, 16, 0.6);
+}
+.bs-dlg .bs {
+  border-radius: 22px;
+  padding-right: 54px;
+}
+.bs-x {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--bx-line, #dce5ec);
+  background: var(--bx-paper, #fff);
+  color: var(--bx-ink, #14202c);
+  font: 700 17px/1 system-ui;
+  cursor: pointer;
+}
+.bs-dlg.bx-night .bs-x {
+  background: #0f1d2b;
+  color: #e8eef3;
+  border-color: #24394d;
+}
+@media (max-width: 560px) {
+  .bs-dlg {
+    width: 100%;
+    max-width: 100%;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+  }
+  .bs-dlg .bs {
+    border-radius: 22px 22px 0 0;
+  }
+}
+
+/* "New here? Create a free account": easy to see under the sign-in form */
+.bs-new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, #d6e1e9);
+  font-weight: 700;
+}
+.bs-new-btn {
+  border-color: var(--sky-ink, #0a6896);
+  color: var(--sky-ink, #0a6896);
+}
+.bx-night .bs-new-btn {
+  color: #9fdcff;
+  border-color: #9fdcff;
+}
+.bs-form label.bs-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+}
+.bs-form .bs-check input {
+  min-height: 0;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  flex: none;
+  accent-color: var(--bs-sky-ink);
+}

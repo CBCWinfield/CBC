@@ -1,0 +1,56 @@
+/* Inside the Heart Turn Global app (iPhone, iPad and Android): the site's pages show without the website's menu,
+   footer and newsletter, with the app's tab bar at the bottom (Bible, Tour, Kids, Academy, More: assets/app-tabs.js,
+   which carries the bar's own look). In-app mode is html.in-app, set before the page draws by the line in every
+   page's head (_build/build.py, IN_APP_JS). Nothing here changes the website for anyone else. */
+html.in-app .site-head,
+html.in-app .site-foot,
+html.in-app #newsletter {
+  display: none !important;
+}
+/* the pages outside the Bible start below the phone's status bar, with room for the tab bar (and the voice button
+   just above it) from the first moment */
+html.in-app body:not(.bx-app) {
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: calc(127px + env(safe-area-inset-bottom));
+}
+/* (wider screens: the tabs are along the top) */
+@media (min-width: 761px) {
+  html.in-app body:not(.bx-app) {
+    padding-top: calc(61px + env(safe-area-inset-top));
+    padding-bottom: 0;
+  }
+  html.in-app body:not(.bx-app)::before {
+    display: none;
+  }
+}
+/* the status bar keeps a solid strip under it (the night blue of the old Back bar), so the page never scrolls into
+   the clock and the battery */
+html.in-app body:not(.bx-app)::before {
+  content: '';
+  position: fixed;
+  z-index: 56;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: #0f3d7a;
+  pointer-events: none;
+}
+/* the paid Voice Bible is never offered inside the app (Apple's rule 3.1.1): links to it are hidden there */
+html.in-app a[href*='/your-voice-bible'],
+html.in-app a[href*='/hear-your-voice-read-the-bible'] {
+  display: none !important;
+}
+/* the Academy's own menu (8 Dec 2026, Pastor Anthony: "same with academy"): on wider screens (iPad, the app on a Mac)
+   every tab shows, on two rows if need be, instead of a strip that scrolls sideways with no scroll bar; on phones the
+   strip stays one row that the finger slides */
+@media (min-width: 761px) {
+  html.in-app header.secbar.secbar > .wrap {
+    flex-wrap: wrap;
+  }
+  html.in-app header.secbar.secbar nav.tabs {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    overflow: visible;
+  }
+}

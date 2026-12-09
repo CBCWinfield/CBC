@@ -1,0 +1,220 @@
+{
+  "_about": "What each Bible version in the app was translated from (3 Dec 2026). Read by the Bible app (bible/src/app/40-translations.js) and the About the Bible translations page (/bible/translations/, _build/build.py). nt: the New Testament's Greek text family, one of the keys in texts.",
+  "texts": {
+    "MAS": {
+      "name": "The Masoretic Text",
+      "short": "Masoretic Hebrew",
+      "about": "The Hebrew Old Testament preserved by Jewish scribes (the Masoretes, about AD 600 to 1000), who added vowel points and counted every letter. Printed editions: the Second Rabbinic Bible of Jacob ben Chayyim (Bomberg, 1524-25), used by the KJV's translators; and Biblia Hebraica Stuttgartensia and the Westminster Leningrad Codex, both from the Leningrad Codex (AD 1008), used by most modern versions. The Dead Sea Scrolls (found from 1947) agree with it closely. Every version here translates the Old Testament from this text, consulting the Greek Septuagint and the Scrolls in a few places."
+    },
+    "TR": {
+      "name": "The Textus Receptus (Received Text)",
+      "short": "Textus Receptus",
+      "about": "The printed Greek New Testament of the Reformation: Erasmus (1516), Stephanus (1550) and Beza (1598). It was built from a small number of late manuscripts, mostly of the Byzantine family. It is the Greek behind the Geneva Bible, the KJV, Young's Literal and the NKJV."
+    },
+    "MT": {
+      "name": "The Majority (Byzantine) Text",
+      "short": "Majority Text",
+      "about": "The wording found in the majority of surviving Greek manuscripts, most of them copied in the Byzantine (Greek-speaking) church from the 9th century on. Modern editions: Hodges-Farstad (1982) and Robinson-Pierpont (2005, 2018). It is close to the Textus Receptus but not identical; it lacks, for example, 1 John 5:7's \"three that bear record in heaven.\""
+    },
+    "CT": {
+      "name": "The modern critical text",
+      "short": "Critical text",
+      "about": "An edition built by comparing all the manuscripts, giving the most weight to the oldest, like Codex Sinaiticus and Codex Vaticanus (both 4th century) and the papyri (some from the 2nd and 3rd centuries). Editions: Westcott and Hort (1881), the Nestle-Aland Novum Testamentum Graece (28th edition, 2012) and the United Bible Societies' Greek New Testament (5th edition, 2014), and the SBL Greek New Testament (2010). It is the Greek behind most modern versions: the ESV, NIV, NASB, CSB, BSB and TAB."
+    },
+    "RV": {
+      "name": "The Revisers' Greek text (1881)",
+      "short": "Revisers' text",
+      "about": "The Greek text chosen by the committee of the English Revised Version (1881), close to the edition of Westcott and Hort. The first major English translation from an early critical text; also behind the American Standard Version (1901)."
+    }
+  },
+  "ntNote": "Most of the New Testament reads the same in all three Greek text families. Where they differ, it is usually spelling or word order; a small number of differences affect a verse or a passage (for example Mark 16:9-20, John 7:53-8:11, Acts 8:37, 1 John 5:7). No doctrine of the Christian faith rests on a disputed reading.",
+  "versions": {
+    "TAB": {
+      "name": "The Accurate Bible",
+      "year": "2026",
+      "by": "Heart Turn Global",
+      "nt": "CT",
+      "ntEdition": "the SBL Greek New Testament (Society of Biblical Literature and Logos Bible Software, 2010, CC BY 4.0)",
+      "otEdition": "the Westminster Leningrad Codex",
+      "approach": "Accurate and easy to read: faithful to the Hebrew and Greek, in the English we speak today. Verses found only in later manuscripts are kept, in [brackets].",
+      "link": "/the-accurate-bible/",
+      "linkText": "How TAB is made"
+    },
+    "KJV": {
+      "name": "King James Version",
+      "year": "1611 (the standard text is Oxford, 1769)",
+      "by": "47 scholars appointed under King James I of England",
+      "nt": "TR",
+      "ntEdition": "the Textus Receptus, chiefly Beza (1598) and Stephanus (1550)",
+      "otEdition": "the Second Rabbinic Bible of Jacob ben Chayyim (Bomberg, 1524-25)",
+      "approach": "Word for word, in the English of the early 1600s. Words added for sense are in italics in printed editions.",
+      "link": "",
+      "linkText": ""
+    },
+    "BSB": {
+      "name": "Berean Standard Bible",
+      "year": "2016, updated 2020 and 2022; public domain since 2023",
+      "by": "Bible Hub and the Berean Bible translation committee",
+      "nt": "CT",
+      "ntEdition": "the modern critical text",
+      "otEdition": "the Masoretic Text",
+      "approach": "Between word for word and thought for thought; clear modern English.",
+      "link": "https://berean.bible/",
+      "linkText": "berean.bible"
+    },
+    "eng_msb": {
+      "name": "Majority Standard Bible",
+      "year": "2016, updated 2020",
+      "by": "The Berean Bible translation committee (a companion to the BSB)",
+      "nt": "MT",
+      "ntEdition": "the Byzantine Majority Text (Robinson-Pierpont, 2018)",
+      "otEdition": "the Masoretic Text",
+      "approach": "The BSB's English, following the Majority Text in the New Testament.",
+      "link": "https://majoritybible.com/",
+      "linkText": "majoritybible.com"
+    },
+    "ENGWEBP": {
+      "name": "World English Bible",
+      "year": "2000, revised since",
+      "by": "Michael Paul Johnson and volunteers, dedicated to the public domain",
+      "nt": "MT",
+      "ntEdition": "the Byzantine Majority Text",
+      "otEdition": "Biblia Hebraica Stuttgartensia (Masoretic Text)",
+      "approach": "A modern update of the American Standard Version, word for word in readable English.",
+      "link": "https://worldenglish.bible/",
+      "linkText": "worldenglish.bible"
+    },
+    "eng_asv": {
+      "name": "American Standard Version",
+      "year": "1901",
+      "by": "The American committee of the Revised Version",
+      "nt": "RV",
+      "ntEdition": "the Revisers' Greek text (1881)",
+      "otEdition": "the Masoretic Text",
+      "approach": "Strictly word for word; uses \"Jehovah\" for the divine name.",
+      "link": "",
+      "linkText": ""
+    },
+    "eng_rv": {
+      "name": "Revised Version (English)",
+      "year": "New Testament 1881, Old Testament 1885",
+      "by": "British and American scholars, revising the KJV",
+      "nt": "RV",
+      "ntEdition": "the Revisers' Greek text (1881)",
+      "otEdition": "the Masoretic Text",
+      "approach": "A revision of the KJV, word for word, from older manuscripts.",
+      "link": "",
+      "linkText": ""
+    },
+    "eng_lsv": {
+      "name": "Literal Standard Version",
+      "year": "2020",
+      "by": "Covenant Press and the Covenant Christian Coalition",
+      "nt": "TR",
+      "ntEdition": "an update of Young's Literal Translation, which followed the Textus Receptus",
+      "otEdition": "the Masoretic Text",
+      "approach": "Very literal, keeping Hebrew and Greek word order and tenses where it can.",
+      "link": "https://www.lsvbible.com/",
+      "linkText": "lsvbible.com"
+    },
+    "eng_ylt": {
+      "name": "Young's Literal Translation",
+      "year": "1862, revised 1898",
+      "by": "Robert Young (author of Young's Analytical Concordance)",
+      "nt": "TR",
+      "ntEdition": "the Textus Receptus",
+      "otEdition": "the Masoretic Text",
+      "approach": "Extremely literal, following the Hebrew and Greek tenses closely.",
+      "link": "",
+      "linkText": ""
+    },
+    "eng_gnv": {
+      "name": "Geneva Bible",
+      "year": "1560 (the 1599 edition)",
+      "by": "English Protestant exiles in Geneva, led by William Whittingham",
+      "nt": "TR",
+      "ntEdition": "the Greek of Erasmus and Stephanus (the Textus Receptus family)",
+      "otEdition": "the Masoretic Text",
+      "approach": "The Bible of Shakespeare and the Pilgrims; the first English Bible with verse numbers.",
+      "link": "",
+      "linkText": ""
+    },
+    "eng_wbs": {
+      "name": "Webster Bible",
+      "year": "1833",
+      "by": "Noah Webster",
+      "nt": "TR",
+      "ntEdition": "the KJV's Greek (the Textus Receptus), as a revision of the KJV",
+      "otEdition": "the KJV's Hebrew (Masoretic)",
+      "approach": "The KJV with old or misleading words updated.",
+      "link": "",
+      "linkText": ""
+    },
+    "eng_dby": {
+      "name": "Darby Translation",
+      "year": "1890",
+      "by": "John Nelson Darby",
+      "nt": "CT",
+      "ntEdition": "the critical Greek editions of his day",
+      "otEdition": "the Masoretic Text",
+      "approach": "Literal, with careful attention to the Greek.",
+      "link": "",
+      "linkText": ""
+    },
+    "eng_bbe": {
+      "name": "Bible in Basic English",
+      "year": "1949, revised 1965",
+      "by": "A committee led by S. H. Hooke",
+      "nt": "",
+      "ntEdition": "the Hebrew and Greek",
+      "otEdition": "the Hebrew",
+      "approach": "Thought for thought, using a vocabulary of about 1,000 simple English words.",
+      "link": "",
+      "linkText": ""
+    },
+    "ESV": {
+      "name": "English Standard Version",
+      "year": "2001 (text edition 2016, updated 2025)",
+      "by": "Crossway, with a translation oversight committee of evangelical scholars",
+      "nt": "CT",
+      "ntEdition": "the critical text (UBS Greek New Testament, 5th edition, and Nestle-Aland, 28th edition)",
+      "otEdition": "Biblia Hebraica Stuttgartensia (Masoretic Text)",
+      "approach": "Essentially literal; a revision of the Revised Standard Version.",
+      "link": "https://www.esv.org/translation/",
+      "linkText": "esv.org"
+    },
+    "NIV": {
+      "name": "New International Version",
+      "year": "1978, updated 1984 and 2011",
+      "by": "Biblica's Committee on Bible Translation; published by Zondervan in the US",
+      "nt": "CT",
+      "ntEdition": "the critical text (UBS and Nestle-Aland)",
+      "otEdition": "Biblia Hebraica Stuttgartensia (Masoretic Text)",
+      "approach": "Between word for word and thought for thought, for clear natural English.",
+      "link": "https://www.thenivbible.com/",
+      "linkText": "thenivbible.com"
+    },
+    "NASB": {
+      "name": "New American Standard Bible",
+      "year": "1971, updated 1995 and 2020",
+      "by": "The Lockman Foundation",
+      "nt": "CT",
+      "ntEdition": "the critical text (Nestle-Aland, 27th and 28th editions)",
+      "otEdition": "Biblia Hebraica Stuttgartensia (Masoretic Text)",
+      "approach": "Word for word, one of the most literal modern versions; an update of the ASV.",
+      "link": "https://www.lockman.org/",
+      "linkText": "lockman.org"
+    },
+    "NKJV": {
+      "name": "New King James Version",
+      "year": "1982",
+      "by": "130 scholars commissioned by Thomas Nelson",
+      "nt": "TR",
+      "ntEdition": "the Textus Receptus, with notes where the critical text (NU) and Majority Text (M) differ",
+      "otEdition": "Biblia Hebraica Stuttgartensia, checked against the Bomberg edition the KJV used",
+      "approach": "Word for word, updating the KJV's English while keeping its Greek text.",
+      "link": "https://www.thomasnelsonbibles.com/",
+      "linkText": "thomasnelsonbibles.com"
+    }
+  }
+}

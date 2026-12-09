@@ -1,0 +1,4 @@
+{
+ "about": "The Accurate Bible in other languages, offered in the Bible app once a whole Bible is published (accounts/tab-translate.js writes this file; bible/src/app/04b-tab-languages.js reads it).",
+ "versions": []
+}

@@ -1,0 +1,111 @@
+/* heartturnglobal.org/link/: signing in on the TV with the phone (assets/link.js). Light, and the device's dark
+   setting. */
+.tvl {
+  --tvl-card: #fff;
+  --tvl-ink: #0d1722;
+  --tvl-line: #dce5ec;
+  --tvl-muted: #536274;
+  --tvl-code-bg: #eef8fe;
+  max-width: 620px;
+  margin: 0 auto;
+  color: var(--tvl-ink);
+}
+.tvl-card {
+  background: var(--tvl-card);
+  border: 1px solid var(--tvl-line);
+  border-radius: 20px;
+  padding: 24px;
+  margin: 0 0 18px;
+  box-shadow: 0 10px 30px -22px rgba(13, 23, 34, 0.5);
+}
+.tvl-card h2 {
+  margin-top: 0;
+}
+.tvl .muted {
+  color: var(--tvl-muted);
+}
+.tvl-code {
+  font:
+    800 clamp(40px, 12vw, 64px) / 1.1 ui-monospace,
+    'SF Mono',
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.08em;
+  text-align: center;
+  background: var(--tvl-code-bg);
+  border-radius: 16px;
+  padding: 18px 8px;
+  margin: 8px 0 14px;
+  overflow-wrap: anywhere;
+}
+.tvl-big {
+  font-weight: 800;
+  font-size: 1.4em;
+  margin: 0 0 8px;
+}
+.tvl-done {
+  border-color: #1e8e4e;
+}
+.tvl-acts .btn {
+  margin: 4px 8px 4px 0;
+}
+.tvl-label {
+  display: block;
+  font-weight: 700;
+  margin: 6px 0 6px;
+}
+.tvl-input {
+  font:
+    700 28px/1.2 ui-monospace,
+    Menlo,
+    Consolas,
+    monospace;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  width: 100%;
+  max-width: 280px;
+  padding: 10px 14px;
+  border: 2px solid var(--tvl-line);
+  border-radius: 12px;
+  background: var(--tvl-card);
+  color: var(--tvl-ink);
+}
+.tvl-input:focus-visible {
+  outline: 3px solid #5bc2f7;
+  outline-offset: 2px;
+}
+.tvl-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tvl-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--tvl-line);
+}
+@media (prefers-color-scheme: dark) {
+  .tvl {
+    --tvl-card: #10243b;
+    --tvl-ink: #e8eef3;
+    --tvl-line: #24405f;
+    --tvl-muted: #a9bed0;
+    --tvl-code-bg: #0b2547;
+    color-scheme: dark;
+  }
+  /* the site's dark ink button would vanish on the dark card: sky blue with dark text instead */
+  .tvl .btn-ink {
+    background: var(--sky, #5bc2f7);
+    color: #04263a;
+  }
+  .tvl .btn-ink:hover {
+    background: #7fd1fa;
+  }
+}
+.tvl-list li:first-child {
+  border-top: 0;
+}

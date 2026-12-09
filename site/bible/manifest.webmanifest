@@ -1,0 +1,29 @@
+{
+  "name": "God’s Word",
+  "short_name": "God’s Word",
+  "description": "Read, hear and study the whole Bible free, with a daily devotion, plans, memory verses, prayer and a journal. From Heart Turn Global.",
+  "id": "/bible/",
+  "start_url": "/bible/",
+  "scope": "/bible/",
+  "display": "standalone",
+  "display_override": ["standalone"],
+  "launch_handler": { "client_mode": ["navigate-existing", "auto"] },
+  "orientation": "any",
+  "background_color": "#0B1A2A",
+  "theme_color": "#1d5fb3",
+  "lang": "en-US",
+  "dir": "ltr",
+  "categories": ["books", "education", "lifestyle"],
+  "icons": [
+    { "src": "/bible/icons/icon-96.png", "sizes": "96x96", "type": "image/png", "purpose": "any" },
+    { "src": "/bible/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/bible/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/bible/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Today", "short_name": "Today", "url": "/bible/#today", "icons": [{ "src": "/bible/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Read the Bible", "short_name": "Bible", "url": "/bible/#bible", "icons": [{ "src": "/bible/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Plans", "short_name": "Plans", "url": "/bible/#plans", "icons": [{ "src": "/bible/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Journal", "short_name": "Journal", "url": "/bible/#journal", "icons": [{ "src": "/bible/icons/icon-96.png", "sizes": "96x96", "type": "image/png" }] }
+  ]
+}

@@ -1,0 +1,109 @@
+/* the pages people share: a passport, a trip album, a certificate (assets/together.js) */
+.tg {
+  max-width: 960px;
+}
+.tg h1 {
+  margin: 0 0 8px;
+}
+.tg h2 {
+  margin: 28px 0 10px;
+}
+.tg-places {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 0;
+  list-style: none;
+}
+.tg-places li a {
+  display: inline-block;
+  padding: 7px 14px;
+  border: 1px solid #c9d4e0;
+  border-radius: 999px;
+  background: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.tg-places small {
+  color: #5a6878;
+}
+.tg-album {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 14px;
+  margin: 16px 0 24px;
+}
+.tg-album figure {
+  margin: 0;
+}
+.tg-album img,
+.tg-album video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  border-radius: 12px;
+  background: #1b2a3a;
+}
+.tg-album figcaption {
+  margin-top: 6px;
+  font-size: 14px;
+}
+.tg-album small {
+  display: block;
+  color: #5a6878;
+}
+.tg-cert {
+  margin: 10px auto 24px;
+  padding: 40px 28px;
+  border: 3px double #b08d3c;
+  border-radius: 6px;
+  background: #fffdf7;
+  text-align: center;
+  font-family: Georgia, 'Times New Roman', serif;
+}
+.tg-cert-k {
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  font-size: 14px;
+  color: #7a6020;
+}
+.tg-cert-i {
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f2a4a;
+}
+.tg-cert-n {
+  margin: 14px 0;
+  font-size: clamp(28px, 5vw, 42px);
+  font-style: italic;
+  color: #0f2a4a;
+}
+.tg-cert-c {
+  font-size: 20px;
+  font-weight: 700;
+}
+.tg-cert-f {
+  max-width: 560px;
+  margin: 24px auto 0;
+  font-size: 13px;
+  color: #5a6878;
+}
+
+/* a shared passport (assets/passport.css draws the passport) */
+.tg-pp {
+  max-width: 620px;
+  margin: 0 auto;
+}
+.tg-pp .btn-row {
+  justify-content: center;
+  margin-top: 22px;
+}
+.tg-pp-n {
+  margin: 10px auto 0;
+  max-width: 440px;
+  text-align: center;
+  font-size: 14px;
+  color: #5a6878;
+}

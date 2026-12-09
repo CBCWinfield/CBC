@@ -1,0 +1,272 @@
+/* The site text editor (assets/editor.js): only on a page opened with ?edit by someone on the team. */
+html.htge-on body {
+  padding-top: 52px;
+}
+.htge-bar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px max(14px, env(safe-area-inset-left)) 8px max(14px, env(safe-area-inset-right));
+  background: #0b2a54;
+  color: #eaf3fa;
+  font:
+    600 15px/1.2 'Sofia Sans',
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  box-shadow: 0 2px 14px rgba(5, 20, 40, 0.28);
+}
+.htge-bar .htge-what {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.htge-dot {
+  width: 9px;
+  height: 9px;
+  flex: none;
+  border-radius: 50%;
+  margin-left: 4px;
+  background: #5bc2f7;
+  box-shadow: 0 0 0 4px rgba(91, 194, 247, 0.22);
+}
+.htge-bar .htge-sep {
+  color: #8fb3d9;
+}
+.htge-bar [data-count] {
+  color: #bcd2ea;
+  font-weight: 500;
+}
+.htge-bar.dirty [data-count] {
+  color: #ffc75c;
+  font-weight: 700;
+}
+.htge-status {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #bcd2ea;
+  font-weight: 500;
+}
+.htge-status.ok {
+  color: #9be3b4;
+}
+.htge-status.bad {
+  color: #ffb4a8;
+}
+.htge-btn {
+  flex: none;
+  appearance: none;
+  border: 1.5px solid rgba(234, 243, 250, 0.35);
+  background: transparent;
+  color: #eaf3fa;
+  font: inherit;
+  font-size: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  text-decoration: none;
+  line-height: 1.2;
+}
+.htge-btn:hover:not(:disabled) {
+  border-color: #eaf3fa;
+}
+.htge-btn:focus-visible,
+.htge-x:focus-visible,
+.htge-tools button:focus-visible {
+  outline: 3px solid #5bc2f7;
+  outline-offset: 2px;
+}
+.htge-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.htge-btn.htge-go {
+  background: #f4b33f;
+  border-color: #f4b33f;
+  color: #2a1b00;
+  font-weight: 800;
+}
+.htge-btn.htge-go:hover:not(:disabled) {
+  background: #ffc75c;
+  border-color: #ffc75c;
+}
+.htge-x {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  color: #eaf3fa;
+  text-decoration: none;
+  font-size: 22px;
+  line-height: 1;
+}
+.htge-x:hover {
+  background: rgba(234, 243, 250, 0.12);
+}
+
+/* what can be edited, what is being edited, what has changed */
+html.htge-on [data-edit] {
+  cursor: text;
+  border-radius: 3px;
+  transition: outline-color 0.12s;
+}
+html.htge-on [data-edit]:hover {
+  outline: 1.5px dashed rgba(29, 95, 179, 0.75);
+  outline-offset: 3px;
+}
+html.htge-on .on-night [data-edit]:hover,
+html.htge-on .band-night [data-edit]:hover,
+html.htge-on .btn-ink[data-edit]:hover {
+  outline-color: rgba(234, 243, 250, 0.8);
+}
+html.htge-on [data-edit].htge-changed {
+  outline: 1.5px dashed #e09a1a;
+  outline-offset: 3px;
+}
+html.htge-on [data-edit].htge-active,
+html.htge-on [data-edit].htge-active:hover {
+  outline: 2px solid #1d5fb3;
+  outline-offset: 3px;
+  background: rgba(91, 194, 247, 0.12);
+  cursor: text;
+}
+html.htge-on .on-night [data-edit].htge-active {
+  outline-color: #5bc2f7;
+  background: rgba(91, 194, 247, 0.16);
+}
+html.htge-on [data-edit].htge-conflict {
+  outline: 2px solid #c8382b;
+  outline-offset: 3px;
+}
+html.htge-on [data-lock] {
+  cursor: not-allowed;
+}
+html.htge-on [data-lock]:hover {
+  outline: 1.5px dotted rgba(120, 130, 140, 0.7);
+  outline-offset: 4px;
+}
+.htge-lock {
+  position: absolute;
+  z-index: 1990;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px 4px 8px;
+  border-radius: 999px;
+  background: #33414f;
+  color: #fff;
+  font:
+    700 12px/1.2 'Sofia Sans',
+    system-ui,
+    sans-serif;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+}
+.htge-lock svg {
+  width: 13px;
+  height: 13px;
+}
+
+/* the little toolbar over the text being edited */
+.htge-tools {
+  position: absolute;
+  z-index: 1995;
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #0b2a54;
+  box-shadow: 0 6px 18px rgba(5, 20, 40, 0.3);
+}
+.htge-tools button {
+  appearance: none;
+  border: 0;
+  min-width: 34px;
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 7px;
+  background: transparent;
+  color: #eaf3fa;
+  font:
+    700 15px/1 'Sofia Sans',
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+}
+.htge-tools button:hover {
+  background: rgba(234, 243, 250, 0.14);
+}
+.htge-tools .htge-done {
+  background: #5bc2f7;
+  color: #04263a;
+  margin-left: 4px;
+}
+.htge-tools .htge-done:hover {
+  background: #8ad4fa;
+}
+.htge-tip {
+  position: fixed;
+  z-index: 2001;
+  left: 50%;
+  bottom: 18px;
+  transform: translateX(-50%);
+  max-width: min(92vw, 560px);
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #0b2a54;
+  color: #eaf3fa;
+  font:
+    600 14px/1.35 'Sofia Sans',
+    system-ui,
+    sans-serif;
+  box-shadow: 0 6px 18px rgba(5, 20, 40, 0.3);
+  pointer-events: none;
+}
+.htge-tip:empty {
+  display: none;
+}
+@media (min-width: 641px) {
+  .htge-tip {
+    display: none; /* the bar says it */
+  }
+}
+
+@media (max-width: 640px) {
+  .htge-bar {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .htge-bar .htge-dash,
+  .htge-status {
+    display: none;
+  }
+  .htge-btn {
+    padding: 6px 11px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 380px) {
+  .htge-bar .htge-label,
+  .htge-bar .htge-sep {
+    display: none;
+  }
+}
+@media print {
+  .htge-bar,
+  .htge-tools,
+  .htge-lock,
+  .htge-tip {
+    display: none !important;
+  }
+}

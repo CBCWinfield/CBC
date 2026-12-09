@@ -1,0 +1,339 @@
+/* "Get the Heart Turn app": the store badges, the section on the landing pages and the footer's row (_build/getapp.py).
+   Loaded only while a store is turned on (assets/stores.json). Stands on its own, so the kids pages can use it too.
+   Never inside the app: the store apps, the installed app and a frame (html.in-app, html.app-framed, html.ga-off). */
+html.in-app .ga,
+html.app-framed .ga,
+html.ga-off .ga {
+  display: none !important;
+}
+/* on a phone, a page's section shows only where its own store is on (/get-the-app/ always shows what there is) */
+html[data-os='android'] .ga:not(.ga-has-android):not(.ga-page),
+html[data-os='ios'] .ga:not(.ga-has-ios):not(.ga-page) {
+  display: none !important;
+}
+
+/* ---------- the badges: black, a thin grey edge, the store's mark and its own words ---------- */
+.ga-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 22px 0 0;
+}
+.ga-b {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 172px;
+  height: 56px;
+  padding: 0 18px 0 14px;
+  border: 1px solid #a6a6a6;
+  border-radius: 11px;
+  background: #000;
+  color: #fff !important;
+  text-decoration: none !important;
+  font-family: -apple-system, BlinkMacSystemFont, 'Helvetica Neue', 'Segoe UI', Roboto, Arial, sans-serif;
+  line-height: 1;
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+.ga-b:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.7);
+}
+.ga-b:focus-visible {
+  outline: 3px solid #ffc75c;
+  outline-offset: 3px;
+}
+.ga-logo {
+  flex: none;
+  width: 28px;
+  height: 30px;
+}
+.ga-b-android .ga-logo {
+  width: 26px;
+  height: 28px;
+}
+.ga-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+.ga-t small {
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.ga-b-android .ga-t small {
+  font-size: 10px;
+  letter-spacing: 0.06em;
+}
+.ga-t b {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+/* the device's own store first */
+html[data-os='android'] .ga-b-android {
+  order: -1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ga-b {
+    transition: none;
+  }
+  .ga-b:hover {
+    transform: none;
+  }
+}
+
+/* ---------- the section on a page ---------- */
+.ga-band {
+  padding: clamp(40px, 6vw, 72px) 0;
+  font-family: var(--ui, 'Sofia Sans', 'Nunito Sans', 'Segoe UI', system-ui, -apple-system, sans-serif);
+}
+.ga-wrap {
+  width: min(100% - 2 * clamp(20px, 5vw, 64px), 1200px);
+  margin-inline: auto;
+}
+.ga-card {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(24px, 5vw, 64px);
+  padding: clamp(28px, 5vw, 56px) clamp(24px, 5vw, 64px);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 140% at 100% 0%, rgba(91, 194, 247, 0.28) 0, transparent 55%),
+    linear-gradient(135deg, #0f3d7a 0%, #0b2a56 100%);
+  color: #eaf3fa;
+  box-shadow: 0 24px 60px -36px rgba(8, 30, 60, 0.75);
+}
+.ga-kick {
+  margin: 0 0 10px;
+  color: #ffc75c;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.ga-h {
+  margin: 0;
+  color: #fff;
+  font-family: var(--display, 'Sofia Sans Extra Condensed', 'Poppins', 'Arial Narrow', sans-serif);
+  font-size: clamp(34px, 5vw, 54px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+.ga-kids .ga-h {
+  font-family: 'Poppins', var(--display, sans-serif);
+  font-size: clamp(28px, 4vw, 42px);
+  line-height: 1.1;
+}
+.ga-p {
+  max-width: 34em;
+  margin: 14px 0 0;
+  color: #d7e7f6;
+  font-size: clamp(17px, 1.6vw, 19px);
+  line-height: 1.5;
+}
+.ga-small {
+  margin: 16px 0 0;
+  color: #a9c4e0;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* the phone */
+.ga-phone {
+  width: 210px;
+  height: 400px;
+  margin-bottom: calc(-1 * clamp(28px, 5vw, 56px) - 70px);
+  padding: 10px;
+  border-radius: 38px;
+  background: linear-gradient(160deg, #2b3a4d, #0c131c);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.12),
+    0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  transform: rotate(4deg);
+}
+.ga-screen {
+  position: relative;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 54px 16px 0;
+  border-radius: 29px;
+  background: linear-gradient(180deg, #f6f8fa 0%, #e4f4fd 100%);
+  color: #0f1d2b;
+  text-align: center;
+}
+.ga-notch {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  width: 62px;
+  height: 18px;
+  margin-left: -31px;
+  border-radius: 10px;
+  background: #0c131c;
+}
+.ga-mark svg {
+  display: block;
+  width: 64px;
+  height: 66px;
+}
+.ga-name {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0f3d7a;
+}
+.ga-verse {
+  margin-top: 8px;
+  font-family: 'Source Serif 4', 'EB Garamond', Georgia, serif;
+  font-style: italic;
+  font-size: 13px;
+  line-height: 1.35;
+  color: #4b5d6e;
+}
+.ga-tabs {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 84px;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 6px;
+  border-top: 1px solid #d6e1e9;
+}
+.ga-tabs i {
+  font-style: normal;
+  font-size: 10px;
+  font-weight: 700;
+  color: #4b5d6e;
+}
+.ga-tabs i:first-child {
+  color: #0a6896;
+}
+.ga-tabs i::before {
+  content: '';
+  display: block;
+  width: 16px;
+  height: 16px;
+  margin: 0 auto 4px;
+  border-radius: 5px;
+  background: currentColor;
+  opacity: 0.35;
+}
+.ga-tabs i:first-child::before {
+  opacity: 1;
+}
+@media (max-width: 760px) {
+  .ga-card {
+    grid-template-columns: 1fr;
+  }
+  .ga-phone {
+    display: none;
+  }
+  .ga-band .ga-badges {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .ga-band .ga-b {
+    width: 200px;
+  }
+}
+
+/* /get-the-app/: the section is the page */
+.ga-page {
+  padding-top: clamp(24px, 4vw, 48px);
+}
+.ga-page .ga-h {
+  font-size: clamp(40px, 6vw, 64px);
+}
+
+/* ---------- the footer's row (the footer is night blue already) ---------- */
+.ga-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px 28px;
+  margin-top: clamp(32px, 5vw, 56px);
+  padding: 20px 0 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ga-foot-t {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.ga-foot-t b {
+  font-size: 18px;
+  color: #fff;
+}
+.ga-foot-t span {
+  color: #bcd2ea;
+  font-size: 14px;
+}
+.ga-badges-sm {
+  margin: 0;
+  gap: 10px;
+}
+.ga-badges-sm .ga-b {
+  min-width: 148px;
+  height: 46px;
+  padding: 0 14px 0 11px;
+  border-radius: 9px;
+  gap: 8px;
+}
+.ga-badges-sm .ga-logo {
+  width: 22px;
+  height: 24px;
+}
+.ga-badges-sm .ga-t small {
+  font-size: 9.5px;
+}
+.ga-badges-sm .ga-t b {
+  font-size: 18px;
+}
+.site-foot .ga-foot + .foot-small {
+  margin-top: 28px;
+}
+/* the kids pages' footer is dark too; keep the row's words light there */
+.foot .ga-foot {
+  margin-top: 0;
+  margin-bottom: 8px;
+  padding: 20px 0;
+  border-top: 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* dark pages: the card keeps its night blue and gets an edge, so it still reads as a card */
+@media (prefers-color-scheme: dark) {
+  .ga-card {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 255, 255, 0.1),
+      0 24px 60px -36px rgba(0, 0, 0, 0.9);
+  }
+}
+/* the kids pages: the phone shows the Kids tab */
+.ga-kids .ga-tabs i:first-child {
+  color: #4b5d6e;
+}
+.ga-kids .ga-tabs i:first-child::before {
+  opacity: 0.35;
+}
+.ga-kids .ga-tabs i:nth-child(3) {
+  color: #0a6896;
+}
+.ga-kids .ga-tabs i:nth-child(3)::before {
+  opacity: 1;
+}
