@@ -9,7 +9,7 @@ jobs:
       - run: |
           B=https://www.heartturnglobal.org
           for i in 1 2 3 4 5 6; do
-            h=$(curl -s "$B/bible/?n=$RANDOM" | grep -c "Jesus Is Coming")
+            h=$(curl -s "$B/bible/?n=$RANDOM" | grep -c "Jesus Is Coming" || true)
             echo "R STEP0 try $i $(date -u +%H:%M:%S)Z /bible/ html lines with Jesus Is Coming=$h"
             [ "$h" = "0" ] && break
             [ $i -lt 6 ] && sleep 60
