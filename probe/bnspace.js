@@ -1,0 +1,100 @@
+// Live check after heartturn-site 7c2931b38 (book names keep their spaces through Google; sw v3-223):
+// /kids/welcome/ and / at 390 (and 320) in Hebrew (iw) and Tagalog (tl), with the real Google Translate. Prints "R " lines.
+const { chromium } = require('playwright');
+const B = 'https://www.heartturnglobal.org';
+const K = 'https://heartturnkids.org';
+const PHONE =
+  'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+const R = (...a) => console.log('R ' + a.join(' '));
+
+async function fresh() {
+  // the new files: wait up to 12 minutes for the CDN
+  for (let i = 0; i < 25; i++) {
+    const got = {};
+    for (const [n, u, w] of [
+      ['booknames', B + '/assets/booknames.js', 'htg-bn'],
+      ['kids booknames', K + '/booknames.js', 'htg-bn'],
+      ['translate', B + '/assets/translate.js', 'lang-code-w) svg'],
+      ['sw', B + '/bible/sw.js', "v3-223"],
+    ]) {
+      try {
+        const t = await (await fetch(u + '?n=' + Date.now())).text();
+        got[n] = t.includes(w);
+      } catch (e) {
+        got[n] = 'error ' + e.message;
+      }
+    }
+    R('live files try ' + i + ': ' + JSON.stringify(got));
+    if (Object.values(got).every((x) => x === true)) return true;
+    await new Promise((r) => setTimeout(r, 30000));
+  }
+  return false;
+}
+
+(async () => {
+  const ok = await fresh();
+  R('live files new: ' + ok);
+  const browser = await chromium.launch();
+  for (const lang of ['iw', 'tl']) {
+    for (const w of [390, 320]) {
+      const c = await browser.newContext({ viewport: { width: w, height: 844 }, userAgent: PHONE, isMobile: true, hasTouch: true });
+      await c.addInitScript(() => {
+        try {
+          localStorage.setItem('htg.setupSeen', '1');
+        } catch (e) {}
+      });
+      for (const host of ['www.heartturnglobal.org', '.heartturnglobal.org', 'heartturnkids.org', '.heartturnkids.org'])
+        await c.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: host, path: '/' }]);
+      for (const path of ['/kids/welcome/', '/']) {
+        const tag = `${lang} ${path} ${w}px`;
+        const p = await c.newPage();
+        const errs = [];
+        p.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
+        try {
+          await p.goto(B + path + '?n=' + Date.now(), { waitUntil: 'load', timeout: 60000 });
+          await p.waitForTimeout(12000);
+          const m = await p.evaluate(() => {
+            const h = document.documentElement;
+            const W = h.clientWidth;
+            const vis = (e) => e.getClientRects().length && getComputedStyle(e).visibility !== 'hidden';
+            const wide = [...document.querySelectorAll('body *')]
+              .filter((e) => {
+                const r = e.getBoundingClientRect();
+                return vis(e) && r.width && ((r.right > W + 1 && r.left < W) || (r.left < -1 && r.right > 0));
+              })
+              .slice(-4)
+              .map((e) => {
+                const r = e.getBoundingClientRect();
+                return e.tagName.toLowerCase() + '.' + String(e.className).slice(0, 25) + '[' + Math.round(r.left) + '..' + Math.round(r.right) + ']';
+              });
+            const ctl = [...document.querySelectorAll('.menu-btn, #menuBtn, .htg-home')].filter(vis).map((e) => {
+              const r = e.getBoundingClientRect();
+              return (e.className || e.id).split(' ')[0] + '[' + Math.round(r.left) + '..' + Math.round(r.right) + ']';
+            });
+            const refs = [...document.querySelectorAll('.htg-bref')].slice(0, 4).map((s) => JSON.stringify(s.textContent) + (s.querySelector('.htg-bn') ? '+bn' : '-bn') + (s.classList.contains('notranslate') ? ' nt' : ''));
+            const h1 = document.querySelector('#heroH') || document.querySelector('h1');
+            return {
+              sw: Math.max(h.scrollWidth, document.body.scrollWidth),
+              W,
+              cls: h.className.slice(0, 40),
+              h1: h1 ? h1.innerText.replace(/\n/g, ' / ').slice(0, 100) : '',
+              wide,
+              ctl,
+              refs,
+            };
+          });
+          R(`${tag}: sideways scroll ${m.sw > m.W + 1 ? 'YES ' + m.sw + '/' + m.W + ' ' + JSON.stringify(m.wide) : 'none (' + m.sw + '/' + m.W + ')'} htmlClass="${m.cls}"`);
+          R(`${tag}: h1="${m.h1}"`);
+          R(`${tag}: controls ${JSON.stringify(m.ctl)} refs ${JSON.stringify(m.refs)} pageerrors=${errs.length} ${errs.slice(0, 2).join(' || ')}`);
+          await p.screenshot({ path: `shots/bn-${lang}-${path.replace(/\W+/g, '_')}-${w}.png` }).catch(() => {});
+        } catch (e) {
+          R(`${tag}: FAILED ${String(e.message).split('\n')[0].slice(0, 200)}`);
+        }
+        await p.close();
+      }
+      await c.close();
+    }
+  }
+  await browser.close();
+  R('done');
+})();
