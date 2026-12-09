@@ -570,6 +570,11 @@
       var nm = String((x && (x.commonName || x.name || x.shortName)) || '')
         .replace(/\s+/g, ' ')
         .trim();
+      // a name in capitals ('JEAN', the French Louis Segond's books.json): as a name is written
+      if (nm && nm === nm.toUpperCase() && nm !== nm.toLowerCase())
+        nm = nm.toLowerCase().replace(/(^|[\s-])(\S)/g, function (a, sp, ch) {
+          return sp + ch.toUpperCase();
+        });
       if (x && BY_CODE[x.id] && nm && nm.length <= 40) {
         n[x.id] = nm;
         k++;
@@ -819,6 +824,7 @@
     langBible: langBible,
     langFromCatalog: langFromCatalog,
     _rankLang: rankLang,
+    _cleanNames: cleanNames,
     bookNames: bookNames,
     namesNow: namesNow,
     useNames: useNames,
