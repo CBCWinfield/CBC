@@ -1,34 +1,15 @@
 name: probe
 on: { push: { branches: [probe-isbn] } }
+permissions: { contents: write }
 jobs:
   p:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
+      - uses: actions/checkout@v4
+        with: { ref: probe-isbn }
       - run: |
-          B=https://www.heartturnglobal.org
-          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s "$B/bible/sw.js?x=$RANDOM" | grep -c "v3-200" || true); echo "R sw 200: $n"; [ "$n" -ge 1 ] && break; sleep 60; done
-          echo "R home kids link: $(curl -s "$B/?x=$RANDOM" | grep -oE '<a href="/kids/welcome/"[^>]*>Kids' | head -1)"
-          echo "R any kids target blank (want 0): $(curl -s "$B/?x=$RANDOM" | grep -cE 'kids/welcome/"[^>]*target="_blank')"
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
-          cat > t.js <<'J'
-          const { chromium } = require(process.env.NODE_PATH + '/playwright');
-          (async () => {
-            const b = await chromium.launch();
-            for (const w of [1280, 390]) {
-              const ctx = await b.newContext({ viewport: { width: w, height: 844 } });
-              const p = await ctx.newPage();
-              await p.goto('https://www.heartturnglobal.org/bible/?x=' + Date.now(), { waitUntil: 'load' });
-              await p.waitForTimeout(3000);
-              const before = ctx.pages().length;
-              if (w < 500) { await p.click('text=Menu').catch(()=>{}); await p.waitForTimeout(800); }
-              await p.click('header a[href="/kids/welcome/"], nav a[href="/kids/welcome/"]', { timeout: 8000 }).catch(e => console.log('R', w, 'click err', e.message.slice(0,80)));
-              await p.waitForTimeout(5000);
-              const after = ctx.pages().length, url1 = p.url();
-              await p.goBack({ waitUntil: 'load' }).catch(()=>{}); await p.waitForTimeout(3000);
-              console.log('R', w, 'tabs before/after', before, after, 'kids url', url1.replace(/\?.*/, ''), 'back to', p.url().replace(/\?.*/, ''));
-              await ctx.close();
-            }
-            await b.close();
-          })();
-          J
-          NODE_PATH=$(npm root -g) node t.js
+          export NODE_PATH=$(npm root -g)
+          sh probe/run.sh || true
+          cd shots 2>/dev/null && git init -q && git checkout -q --orphan s && git add -A && git -c user.name=p -c user.email=p@p commit -qm shots && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" s:langshots && echo "R shots pushed"
