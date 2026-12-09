@@ -45,9 +45,12 @@ const B = 'https://www.heartturnglobal.org';
     document.getElementById('C').innerHTML = '<span>' + T + '</span>';
     const d = document.getElementById('D'); const d2 = d.cloneNode(false); d2.textContent = T; d.replaceWith(d2);
     const e = document.getElementById('E'); e.textContent = T; e.classList.add('x'); e.removeAttribute('_msttexthash');
+    const f = document.createElement('p'); f.id = 'F'; f.textContent = T; document.body.appendChild(f);
   });
-  await p.waitForTimeout(6000);
-  console.log('R retr ' + JSON.stringify(await p.evaluate(() => ['A', 'B', 'C', 'D', 'E'].map(id => id + ':' + document.getElementById(id).innerText.slice(0, 30) + ' attrs=' + [...document.getElementById(id).attributes].map(a => a.name).join('|')))));
+  for (const t of [3, 8, 15, 30]) {
+    await p.waitForTimeout(t === 3 ? 3000 : t === 8 ? 5000 : t === 15 ? 7000 : 15000);
+    console.log('R retr t=' + t + ' ' + JSON.stringify(await p.evaluate(() => ['A', 'B', 'C', 'D', 'E', 'F'].map(id => id + ':' + (document.getElementById(id) || {innerText:''}).innerText.slice(0, 16)))));
+  }
   await p.waitForTimeout(6000);
   console.log('R where ' + JSON.stringify(await p.evaluate(() => ['inview', 'offside', 'hidden0', 'clipped', 'below'].map(id => id + ':' + document.getElementById(id).innerText.replace(/\s+/g, ' ').slice(0, 50)))));
   await br.close();
