@@ -38,8 +38,8 @@ async function fresh() {
   const ok = await fresh();
   R('live files new: ' + ok);
   const browser = await chromium.launch();
-  for (const lang of ['tl']) {
-    for (const w of [320]) {
+  for (const lang of ['iw', 'tl']) {
+    for (const w of [390, 320]) {
       const c = await browser.newContext({ viewport: { width: w, height: 844 }, userAgent: PHONE, isMobile: true, hasTouch: true });
       await c.addInitScript(() => {
         try {
@@ -48,7 +48,7 @@ async function fresh() {
       });
       for (const host of ['www.heartturnglobal.org', '.heartturnglobal.org', 'heartturnkids.org', '.heartturnkids.org'])
         await c.addCookies([{ name: 'googtrans', value: '/en/' + lang, domain: host, path: '/' }]);
-      for (const path of ['/']) {
+      for (const path of ['/kids/welcome/', '/']) {
         const tag = `${lang} ${path} ${w}px`;
         const p = await c.newPage();
         const errs = [];
