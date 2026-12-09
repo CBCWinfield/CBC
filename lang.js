@@ -2,7 +2,7 @@
 const { chromium } = require('playwright');
 const B = process.env.BASE || 'https://www.heartturnglobal.org';
 const LANG = process.env.PLANG || 'he';
-const SCRIPT = { he: '[\\u0590-\\u05FF]', ar: '[\\u0600-\\u06FF]' }[LANG] || '[\\u0590-\\u05FF]';
+const SCRIPT = { es: '[ñáéíóú¿¡]', he: '[\\u0590-\\u05FF]', ar: '[\\u0600-\\u06FF]' }[LANG] || '[\\u0590-\\u05FF]';
 const PAGES = (process.env.PAGES || [
   '/', '/interactive-bible/', '/heartturnacademy/', '/heartturnacademy/#bib-101', '/study/', '/study/can-i-lose-my-salvation/',
   '/kids/welcome/', '/kids/', 'KIDSLESSON', 'KIDSLESSON/color', 'KIDSLESSON/sheet', '/kids/bible-coloring-pages/', '/give/', '/bible/',
@@ -24,7 +24,7 @@ async function measure(p, label) {
       gel: !!document.getElementById('google_translate_element'), iframes: [...document.querySelectorAll('iframe')].map(f => f.src.slice(0, 80)).slice(0, 4),
       notr: document.querySelectorAll('.notranslate,[translate=no]').length, eng: eng.slice(0, 6) };
   }, SCRIPT);
-  console.log('R ' + label + ' ' + JSON.stringify(r));
+  console.log('R ' + (process.env.COOKIE||LANG) + ' ' + label + ' ' + JSON.stringify(r));
 }
 (async () => {
   const br = await chromium.launch();
@@ -33,10 +33,10 @@ async function measure(p, label) {
     const p = await c.newPage();
     const reqs = new Set();
     p.on('request', q => { const u = q.url(); if (/translate\.google|translate_a|translate-pa|gstatic.*translate/.test(u)) reqs.add(u.slice(0, 90)); });
-    await p.goto(B + '/', { waitUntil: 'load' });
     if (process.env.COOKIE) {
       await c.addCookies([{ name: 'googtrans', value: process.env.COOKIE, domain: new URL(B).hostname.replace(/^www\./, '.'), path: '/' }]);
     } else {
+      await p.goto(B + '/', { waitUntil: 'load' });
       await p.locator('.htg-lang-btn:visible').first().click();
       await Promise.all([p.waitForNavigation().catch(() => {}), p.locator('[data-lang="' + LANG + '"]').click()]);
     }
