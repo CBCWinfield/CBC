@@ -6,15 +6,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          B=x
-          curl -s https://bible.helloao.org/api/available_translations.json -o a.json
-          python3 - <<'P'
-          import json
-          T=json.load(open('a.json'))['translations']
-          L={'en':['eng'],'es':['spa'],'zh':['cmn','zho','chi','yue'],'ko':['kor'],'vi':['vie'],'tl':['tgl','fil'],'ar':['arb','ara'],'he':['heb','hbo'],'fr':['fra'],'pt':['por'],'ru':['rus'],'uk':['ukr'],'hi':['hin'],'ja':['jpn'],'de':['deu'],'ht':['hat'],'sw':['swh','swa']}
-          for k,codes in L.items():
-              m=[t for t in T if t.get('language') in codes]
-              full=[t for t in m if (t.get('numberOfBooks') or 0)>=66]
-              best=max([t.get('numberOfBooks') or 0 for t in m] or [0])
-              print('R', k, 'versions', len(m), 'complete', len(full), 'max books', best, ' | '.join((t['id']+':'+(t.get('englishName') or t.get('name') or ''))[:40] for t in full[:5]))
-          P
+          B=https://www.heartturnglobal.org; A=https://heartturn-accounts.onrender.com
+          for i in 1 2 3 4 5 6 7 8 9 10; do n=$(curl -s -o /dev/null -w '%{http_code}' "$B/link/?x=$RANDOM"); echo "R link page: $n"; [ "$n" = 200 ] && break; sleep 60; done
+          echo "R link page has approve: $(curl -s "$B/link/?x=$RANDOM" | grep -c 'link.js')"
+          echo "R tv start: $(curl -s -X POST $A/tv/link/start | head -c 200)"
+          echo "R films upload no token (want 401): $(curl -s -o /dev/null -w '%{http_code}' -X POST $A/ci/kids-films/upload)"
+          echo "R academy lesson link: $(curl -s "$B/heartturnacademy/seminary.js?x=$RANDOM" | grep -c 'lesson-')"
+          echo "R academy health: $(curl -s $A/academy/health | head -c 100)"
