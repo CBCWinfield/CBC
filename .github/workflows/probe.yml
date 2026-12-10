@@ -1,0 +1,72 @@
+name: probe
+on: { push: { branches: [probe-live-kidspaint] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          for i in $(seq 1 30); do
+            A=$(curl -s "https://www.heartturnglobal.org/admin/apple/?x=$RANDOM" | grep -c "Google AI Studio")
+            K=$(curl -s -o /dev/null -w "%{http_code}" "https://www.heartturnglobal.org/admin/kids-paint.js?x=$RANDOM")
+            echo "R try $i apple-page-google=$A kids-paint.js=$K"; [ "$A" -gt 0 ] && [ "$K" = "200" ] && break; sleep 30; done
+          echo "R admin index references kids-paint.js: $(curl -s "https://www.heartturnglobal.org/admin/?x=$RANDOM" | grep -o '/admin/kids-paint.js?v=[0-9a-f]*')"
+          echo "R apple.js has googleCard: $(curl -s "https://www.heartturnglobal.org/admin/apple.js?x=$RANDOM" | grep -c 'apGemini')"
+          echo "R kids painted.js: $(curl -s -o /dev/null -w '%{http_code}' "https://www.heartturnglobal.org/kids/scenes/painted.js?x=$RANDOM") / heartturnkids.org: $(curl -s -o /dev/null -w '%{http_code}' "https://heartturnkids.org/scenes/painted.js?x=$RANDOM")"
+          echo "R kids index loads painted.js: $(curl -s "https://heartturnkids.org/?x=$RANDOM" | grep -c 'scenes/painted.js')"
+          echo "R story.js HTG_PAINTED: $(curl -s "https://heartturnkids.org/story.js?x=$RANDOM" | grep -c 'HTG_PAINTED')"
+          echo "R accounts GET /admin/kids-paint signed out: $(curl -s -w ' %{http_code}' https://heartturn-accounts.onrender.com/admin/kids-paint)"
+          echo "R accounts GET /admin/kids-paint/review signed out: $(curl -s -w ' %{http_code}' https://heartturn-accounts.onrender.com/admin/kids-paint/review)"
+          echo "R accounts unknown route for comparison: $(curl -s -w ' %{http_code}' https://heartturn-accounts.onrender.com/admin/kids-paint-nope)"
+      - run: |
+          npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          mkdir -p shots
+          cat > t.js <<'JS'
+          const { chromium } = require('playwright');
+          const B = 'https://www.heartturnglobal.org';
+          (async () => {
+            const br = await chromium.launch();
+            for (const w of [390, 1280]) {
+              const c = await br.newContext({ viewport: { width: w, height: 900 } });
+              await c.addInitScript(() => localStorage.setItem('htg.chat', JSON.stringify({ token: 'probe', me: { name: 'Probe' } })));
+              const p = await c.newPage(); const errs = []; const posts = [];
+              p.on('pageerror', (e) => errs.push(String(e).slice(0, 140)));
+              await p.route(/heartturn-accounts\.onrender\.com/, (r) => {
+                const u = new URL(r.request().url()); const m = r.request().method();
+                const H = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' };
+                if (m === 'OPTIONS') return r.fulfill({ status: 204, headers: H });
+                const j = (o) => r.fulfill({ status: 200, contentType: 'application/json', headers: H, body: JSON.stringify(o) });
+                if (m === 'POST') posts.push(u.pathname);
+                if (u.pathname === '/admin/me') return j({ me: { name: 'Probe' }, roles: [{ name: 'Owner' }], perms: ['overview'], unread: 0 });
+                if (u.pathname === '/admin/kids-paint') return j({ ready: true, state: 'running', cap: 50, spent: 1.5, left: 48.5, images: 20, lessons: { done: 1, total: 160, left: 159, live: 1 }, scenes: { done: 20, total: 1500, passed: 19 }, review: 0, current: 'Cain and Abel', eta: { hours: 40, pictures: 900, budgetCoversAll: false }, published: null, skipped: [], log: [], perPicture: 0.0504 });
+                if (u.pathname === '/admin/kids-paint/stop') return j({ state: 'stopped', ready: true, cap: 50, spent: 1.5, left: 48.5, images: 20, lessons: { done: 1, total: 160, left: 159, live: 1 }, scenes: { done: 20, total: 1500, passed: 19 }, log: [], skipped: [], perPicture: 0.0504 });
+                if (u.pathname === '/admin/apple-keys') return j({ asc: null, apns: null, gemini: null });
+                return j({});
+              });
+              try {
+                await p.goto(B + '/admin/#paintings', { waitUntil: 'load' });
+                await p.waitForSelector('.ad-tiles', { timeout: 20000 });
+                const tab = await p.isVisible('a[data-tab="paintings"]');
+                const txt = (await p.textContent('[data-view]')).replace(/\s+/g, ' ').slice(0, 200);
+                await p.screenshot({ path: 'shots/dash-' + w + '.png', fullPage: true });
+                await p.click('[data-kp="stop"]'); await p.waitForTimeout(1500);
+                console.log('R dash ' + w + ' tab=' + tab + ' stopPosted=' + posts.includes('/admin/kids-paint/stop') + ' text=' + JSON.stringify(txt));
+                await p.goto(B + '/admin/apple/', { waitUntil: 'load' });
+                await p.waitForSelector('[data-k="gemini"]', { timeout: 20000 });
+                const card = (await p.textContent('[data-k="gemini"] h2')).trim();
+                const type = await p.getAttribute('#apGemini', 'type');
+                const iw = await p.evaluate(() => document.querySelector('#apGemini').getBoundingClientRect().width);
+                await p.click('[data-k="gemini"] [data-go]');
+                const msg = (await p.textContent('[data-k="gemini"] [data-msg]')).trim();
+                await p.screenshot({ path: 'shots/keys-' + w + '.png', fullPage: true });
+                console.log('R keys ' + w + ' card=' + JSON.stringify(card) + ' type=' + type + ' inputWidth=' + Math.round(iw) + ' emptyMsg=' + JSON.stringify(msg) + ' sideways=' + (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1)));
+              } catch (e) { console.log('R ' + w + ' FAIL ' + String(e).slice(0, 200)); }
+              console.log('R ' + w + ' errs=' + JSON.stringify(errs));
+              await c.close();
+            }
+            await br.close();
+          })().catch((e) => { console.log('R FATAL ' + e); process.exit(1); });
+          JS
+          NODE_PATH=$(npm root -g) node t.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: shots, path: shots }
