@@ -1,4 +1,4 @@
-// Live check after heartturn-site abd35d079 (sw v3-230, welcome.css?v=9, booknames wrap <=420px); 4eac7cc1a; before that a9d128e64 (floating Bible button shows the book alone when translated; sw v3-227,
+// Live check after heartturn-site 391e8f898 (sw v3-231, tour label and voice hint wrap); abd35d079 (sw v3-230, welcome.css?v=9, booknames wrap <=420px); 4eac7cc1a; before that a9d128e64 (floating Bible button shows the book alone when translated; sw v3-227,
 // bible-pop.css?v=8):
 // /kids/welcome/ and / at 390 (and 320) in Hebrew (iw) and Tagalog (tl), with the real Google Translate. Prints "R " lines.
 const { chromium } = require('playwright');
@@ -14,7 +14,7 @@ async function fresh() {
     const got = {};
     const get = async (u) => (await fetch(u + (u.includes('?') ? '&' : '?') + 'n=' + Date.now())).text();
     try {
-      got.sw = (await get(B + '/bible/sw.js')).includes("'v3-230'");
+      got.sw = (await get(B + '/bible/sw.js')).includes("'v3-231'");
     } catch (e) {
       got.sw = 'error ' + e.message;
     }
