@@ -1,4 +1,4 @@
-// Live check after heartturn-site a9d128e64 (floating Bible button shows the book alone when translated; sw v3-227,
+// Live check after heartturn-site 4eac7cc1a (sw v3-228, welcome.css?v=8); before that a9d128e64 (floating Bible button shows the book alone when translated; sw v3-227,
 // bible-pop.css?v=8):
 // /kids/welcome/ and / at 390 (and 320) in Hebrew (iw) and Tagalog (tl), with the real Google Translate. Prints "R " lines.
 const { chromium } = require('playwright');
@@ -10,11 +10,11 @@ const R = (...a) => console.log('R ' + a.join(' '));
 
 async function fresh() {
   // the new files: first try, then every 3 minutes up to 4 more times
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < 8; i++) {
     const got = {};
     const get = async (u) => (await fetch(u + (u.includes('?') ? '&' : '?') + 'n=' + Date.now())).text();
     try {
-      got.sw = (await get(B + '/bible/sw.js')).includes("'v3-227'");
+      got.sw = (await get(B + '/bible/sw.js')).includes("'v3-228'");
     } catch (e) {
       got.sw = 'error ' + e.message;
     }
@@ -22,14 +22,15 @@ async function fresh() {
       const html = await get(B + '/kids/welcome/');
       const js = (html.match(/bible-pop\.js\?v=\d+/) || [''])[0];
       got.welcomeJs = js;
+      got.welcomeCssV8 = html.includes('welcome.css?v=8');
       const t = js ? await get(B + '/kids/' + js) : '';
       got.popCssV8 = t.includes('bible-pop.css?v=8');
     } catch (e) {
       got.popCssV8 = 'error ' + e.message;
     }
     R('live files try ' + i + ': ' + JSON.stringify(got));
-    if (got.sw === true && got.popCssV8 === true) return true;
-    if (i < 4) await new Promise((r) => setTimeout(r, 180000));
+    if (got.sw === true && got.popCssV8 === true && got.welcomeCssV8) return true;
+    if (i < 7) await new Promise((r) => setTimeout(r, 180000));
   }
   return false;
 }
@@ -145,7 +146,8 @@ async function fresh() {
           R(`${tag}: h1="${m.h1}" tight=${JSON.stringify(m.tight)}`);
           R(`${tag}: controls ${JSON.stringify(m.ctl)} refs ${JSON.stringify(m.refs)} pageerrors=${errs.length} ${errs.slice(0, 2).join(' || ')}`);
           R(`${tag}: popCss=${JSON.stringify(m.popCss)} fab=${JSON.stringify(m.fab)}`);
-          R(`${tag}: liDetail ${JSON.stringify(m.liDetail)}`);
+          for (const c of m.culprits) R(`${tag}: culprit ${c}`);
+          if (m.liDetail !== 'no wide li') R(`${tag}: liDetail ${JSON.stringify(m.liDetail)}`);
           R(`${tag}: voice=${JSON.stringify(m.voice)}`);
           await p.screenshot({ fullPage: true, path: `shots/bn-${lang}-${path.replace(/\W+/g, '_')}-${w}.png` }).catch(() => {});
         } catch (e) {
