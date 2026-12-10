@@ -1,4 +1,6 @@
-// Live check: voice and Bible buttons in one column at the right (heartturn-site 744356276, sw v3-225, sw-site s9).
+// Live check: voice and Bible buttons (heartturn-site 489dc0f08, sw v3-232, sw-site s10).
+// Website: bottom-right corner everywhere, journeys too (clear of Back / Next, the stop panel's buttons and its resize
+// corner). App: the tool rail's column on a journey, as before.
 // Prints "R " lines.
 const { chromium } = require('playwright');
 const B = 'https://www.heartturnglobal.org';
@@ -58,7 +60,18 @@ const fabClear = (atEnd) => {
     )) {
       if (o === e || e.contains(o) || o.contains(e) || o.closest('.hv-card,.hv-tip,.hb-fab,.hb-sheet,.hb-scrim')) continue;
       if (o.closest('.hb-bar') && !hbOpen) continue;
-      const p = vis(o);
+      let p = vis(o);
+      // only what is really on screen: clipped by scrolling ancestors (a panel's text scrolled out is not covered)
+      if (p) {
+        p = { left: p.left, top: p.top, right: p.right, bottom: p.bottom, width: p.width, height: p.height };
+        for (let x = o.parentElement; p && x && x !== document.documentElement; x = x.parentElement) {
+          const c = getComputedStyle(x);
+          if (!/(auto|scroll|hidden|clip)/.test(c.overflow + c.overflowX + c.overflowY)) continue;
+          const k = x.getBoundingClientRect();
+          p.left = Math.max(p.left, k.left); p.top = Math.max(p.top, k.top); p.right = Math.min(p.right, k.right); p.bottom = Math.min(p.bottom, k.bottom);
+          if (p.right - p.left < 1 || p.bottom - p.top < 1) p = null;
+        }
+      }
       if (!p || p.right <= r.left + 1 || p.left >= r.right - 1 || p.bottom <= r.top + 1 || p.top >= r.bottom - 1) continue;
       if (!atEnd && !stays(o)) continue;
       if (p.width > W * 0.6 && p.height > H * 0.4) continue;
@@ -97,6 +110,55 @@ const journeyBoxes = () => {
     nav = R(document.querySelector('.jm-nav'));
   const out = [];
   const meas = {};
+  const web = !document.documentElement.classList.contains('in-app');
+  const W = innerWidth,
+    H = innerHeight;
+  // what of an element is really on screen: clipped by every scrolling / clipping ancestor
+  const seen = (e) => {
+    const r0 = R(e);
+    if (!r0) return null;
+    let r = { left: r0.left, top: r0.top, right: r0.right, bottom: r0.bottom };
+    for (let x = e.parentElement; x && x !== document.documentElement; x = x.parentElement) {
+      const c = getComputedStyle(x);
+      if (c.display === 'none' || c.visibility === 'hidden') return null;
+      if (/(auto|scroll|hidden|clip)/.test(c.overflow + c.overflowX + c.overflowY)) {
+        const p = x.getBoundingClientRect();
+        r = { left: Math.max(r.left, p.left), top: Math.max(r.top, p.top), right: Math.min(r.right, p.right), bottom: Math.min(r.bottom, p.bottom) };
+        if (r.right - r.left < 1 || r.bottom - r.top < 1) return null;
+      }
+    }
+    return r;
+  };
+  const panelHits = () => {
+    const o = [];
+    const sideEl = document.querySelector('.jm-side');
+    if (!sideEl) return o;
+    for (const e of sideEl.querySelectorAll('a[href],button,input,select,[role="button"],.jm-rz,.jm-move')) {
+      const r = seen(e);
+      if (!r) continue;
+      const lab = (e.className && typeof e.className === 'string' ? '.' + e.className.split(/\s+/)[0] : e.tagName) + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 24) + '"';
+      if (hits(mic, r)) o.push('mic over panel ' + lab + ' [' + box(r) + ']');
+      if (hits(fab, r)) o.push('Bible button over panel ' + lab + ' [' + box(r) + ']');
+    }
+    return o;
+  };
+  if (web) {
+    const rz = seen(document.querySelector('.jm-rz'));
+    meas.resizeCorner = { box: box(rz), micHit: !!hits(mic, rz), bibleHit: !!hits(fab, rz) };
+    if (hits(mic, rz) || hits(fab, rz)) out.push('a button is over the resize corner');
+    panelHits().forEach((x) => out.push(x));
+    if (mic && fab) {
+      if (W - mic.right > 40) out.push('mic is not at the right edge (' + Math.round(W - mic.right) + 'px in)');
+      if (fab.bottom > mic.top) out.push('Bible button is not above the mic');
+      if (W >= 900 && H - mic.bottom > 60) out.push('mic is not at the bottom (' + Math.round(H - mic.bottom) + 'px up)');
+      if (W < 900) {
+        const n = R(document.querySelector('.jm-nav'));
+        if (n && n.top > H * 0.3 && n.top < H) {
+          if (!(mic.bottom <= n.top && n.top - mic.bottom <= 30)) out.push('not just above Back / Next (' + Math.round(mic.bottom) + ' / ' + Math.round(n.top) + ')');
+        } else if (H - mic.bottom > 90) out.push('mic is not at the bottom (' + Math.round(H - mic.bottom) + 'px up)');
+      }
+    }
+  }
   for (const [n, e] of [
     ['Back', '#jmBack'],
     ['Next', '#jmNext'],
@@ -112,7 +174,8 @@ const journeyBoxes = () => {
     if (hits(mic, x) || hits(fab, x)) out.push('a button is over tool rail button ' + (i + 1));
   });
   if (tabs && innerWidth < 761 && mic && fab && (mic.bottom > tabs.top || fab.bottom > tabs.top)) out.push('a button is on the tab bar');
-  if (innerWidth < 900) {
+  if (web);
+  else if (innerWidth < 900) {
     const last = rail[rail.length - 1];
     if (!rail.length) out.push('no tool rail');
     else if (mic && fab) {
@@ -126,6 +189,9 @@ const journeyBoxes = () => {
   } else if (side && mic && fab && (mic.right > side.left - 8 || fab.right > side.left - 8)) out.push('a button is on the stop panel');
   return {
     out,
+    web,
+    gapRight: mic ? Math.round(W - mic.right) : null,
+    gapBottom: mic ? Math.round(H - mic.bottom) : null,
     mic: box(mic),
     bible: box(fab),
     railLast: box(rail[rail.length - 1]),
@@ -184,6 +250,7 @@ async function journeys() {
     for (const app of [false, true])
       for (const dark of [false, true])
         for (const j of ['paul-10', 'jesus-12']) {
+          if (app && w !== 390) continue;
           const tag = `J ${w}${app ? ' app' : ' web'}${dark ? ' dark' : ' light'} #${j}`;
           const c = await ctx(w, h, { app, dark, phone: w < 500 });
           const p = await c.newPage();
@@ -197,12 +264,33 @@ async function journeys() {
             const a = await p.evaluate(fabClear, false);
             const b = await p.evaluate(journeyBoxes);
             const bad = [...a.bad, ...b.out];
+            // the panel scrolled to its end (its last buttons must stay clear of the column)
+            let endInfo = '';
+            if (!app) {
+              const scrolled = await p.evaluate(() => {
+                const side = document.querySelector('.jm-side');
+                if (!side) return 'no panel';
+                let n = 0;
+                for (const x of [side, ...side.querySelectorAll('*')]) {
+                  const c = getComputedStyle(x);
+                  if (/(auto|scroll)/.test(c.overflowY) && x.scrollHeight > x.clientHeight + 2) { x.scrollTop = 1e7; n++; }
+                }
+                return n ? 'scrolled ' + n : 'panel does not scroll';
+              });
+              await p.waitForTimeout(700);
+              const a2 = await p.evaluate(fabClear, true);
+              const b2 = await p.evaluate(journeyBoxes);
+              [...a2.bad, ...b2.out].forEach((x) => bad.push('panel at its end: ' + x));
+              endInfo = ` panelEnd=${scrolled} mic2=${b2.mic} bible2=${b2.bible}`;
+              await p.screenshot({ path: shotName(tag + ' panel end') });
+            }
+
             if (b.sideways > 0) bad.push('sideways scroll ' + b.sideways + 'px');
             if (app && !b.inApp) bad.push('not in-app');
             const f = shotName(tag);
             await p.screenshot({ path: f });
             if (bad.length) fails++;
-            R(`${tag}: ${bad.length ? 'FAIL ' + bad.join('; ') : 'PASS'} mic=${b.mic} bible=${b.bible} railLast=${b.railLast} rail=${JSON.stringify(b.railLabels)} meas=${JSON.stringify(b.meas)} shot=${f}`);
+            R(`${tag}: ${bad.length ? 'FAIL ' + bad.join('; ') : 'PASS'} mic=${b.mic} bible=${b.bible} gapRight=${b.gapRight} gapBottom=${b.gapBottom}${endInfo} railLast=${b.railLast} rail=${JSON.stringify(b.railLabels)} meas=${JSON.stringify(b.meas)} shot=${f}`);
           } catch (e) {
             fails++;
             R(`${tag}: FAIL crashed ${String(e.message).slice(0, 200)}`);
@@ -237,6 +325,14 @@ async function pages() {
         await p.waitForTimeout(1500);
         const top = await p.evaluate(fabClear, false);
         const bad = top.bad.slice();
+        let corner = '';
+        if (top.col['.hv-btn']) {
+          const [mx, my, mw, mh] = top.col['.hv-btn'];
+          const vw = await p.evaluate(() => [innerWidth, innerHeight]);
+          const gr = vw[0] - (mx + mw), gb = vw[1] - (my + mh);
+          corner = ` gapRight=${gr} gapBottom=${gb}`;
+          if (!app && (u === '/' || u === '/kids/lessons/zacchaeus/') && (gr > 40 || gb > 120)) bad.push('mic is not in the bottom-right corner');
+        }
         if (top.sideways > 0) bad.push('sideways scroll ' + top.sideways + 'px');
         if (resp && resp.status() >= 400) bad.push('HTTP ' + resp.status());
         if (app && !top.inApp) bad.push('not in-app');
@@ -261,7 +357,7 @@ async function pages() {
         const f = shotName(tag);
         await p.screenshot({ path: f });
         if (bad.length) fails++;
-        R(`${tag}: ${bad.length ? 'FAIL ' + bad.join('; ') : 'PASS'} col=${JSON.stringify(top.col)} ${tap} shot=${f}`);
+        R(`${tag}: ${bad.length ? 'FAIL ' + bad.join('; ') : 'PASS'} col=${JSON.stringify(top.col)}${corner} ${tap} shot=${f}`);
       } catch (e) {
         fails++;
         R(`${tag}: FAIL crashed ${String(e.message).slice(0, 200)}`);

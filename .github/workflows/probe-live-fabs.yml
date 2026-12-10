@@ -11,12 +11,13 @@ jobs:
           for i in 1 2 3 4 5; do
             v=$(curl -s "$B/bible/sw.js?n=$RANDOM" | grep -o "v3-[0-9]*" | head -1)
             s=$(curl -s "$B/sw-site.js?n=$RANDOM" | grep -o "var V = 's[0-9]*'" | grep -o "[0-9]*")
-            k=$(curl -s "$B/assets/voice.js?n=$RANDOM" | grep -c "What can I say")
-            ref=$(curl -s "$B/" | grep -o 'assets/voice\.js?v=[a-z0-9]*' | head -1)
-            k2=$( [ -n "$ref" ] && curl -s "$B/$ref" | grep -c "What can I say")
-            echo "R try $i $(date -u +%H:%M:%S)Z sw.js=$v sw-site=s$s voice-whatcanisay=$k home-ref=$ref ref-has=$k2"
-            n=${v#v3-}
-            if [ -n "$n" ] && [ "$n" -ge 225 ] && [ -n "$s" ] && [ "$s" -ge 9 ] && [ "$k" -gt 0 ]; then echo "R STEP1 PASS"; break; fi
+            css=$(curl -s "$B/bible-maps/maps.css?n=$RANDOM")
+            c1=$(printf '%s' "$css" | grep -c "corner's own size")
+            c2=$(printf '%s' "$css" | grep -c "where they were before")
+            c3=$(printf '%s' "$css" | grep -c "html:not(.in-app):not(.htk-in-app):not(.app-framed):has(.jm-stage)")
+            j1=$(curl -s "$B/bible-maps/maps.js?n=$RANDOM" | grep -c "corner's own size")
+            echo "R try $i $(date -u +%H:%M:%S)Z sw.js=$v sw-site=s$s maps.css[corner's own size]=$c1 maps.css[where they were before]=$c2 maps.css[web corner rule]=$c3 maps.js[corner's own size]=$j1"
+            if [ "$v" = "v3-232" ] && [ "$s" = "10" ] && [ "$c2" -gt 0 ] && [ "$c3" -gt 0 ] && [ "$j1" -gt 0 ]; then echo "R STEP1 PASS"; break; fi
             if [ $i -eq 5 ]; then echo "R STEP1 FAIL"; fi
             [ $i -lt 5 ] && sleep 180
           done
