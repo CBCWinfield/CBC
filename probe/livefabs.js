@@ -1,4 +1,5 @@
-// Live check: voice and Bible buttons (heartturn-site 489dc0f08, sw v3-232, sw-site s10).
+// Live check: voice and Bible buttons (heartturn-site 13a051324, sw v3-233, sw-site s11: the website's stop panel
+// ends above the pair at 1280; 40px pair on short phones).
 // Website: bottom-right corner everywhere, journeys too (clear of Back / Next, the stop panel's buttons and its resize
 // corner). App: the tool rail's column on a journey, as before.
 // Prints "R " lines.
