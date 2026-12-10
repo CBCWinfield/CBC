@@ -1,0 +1,18 @@
+name: probe-live-academyfab
+on: { push: { branches: [probe-live-academyfab] } }
+jobs:
+  play:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
+          mkdir -p tvx-out
+          curl -s "https://www.heartturnglobal.org/heartturnacademy/?n=$RANDOM" | grep -o "kids/bible-pop.js?v=[0-9a-f]*" | sed 's/^/R academy: /'
+          curl -s "https://www.heartturnglobal.org/heartturnacademy/languages/?n=$RANDOM" | grep -o "kids/bible-pop.js?v=[0-9a-f]*" | sed 's/^/R lab: /'
+          curl -s "https://www.heartturnglobal.org/kids/bible-pop.js?n=$RANDOM" | grep -c "hb-pop" | sed 's/^/R hb-pop in bible-pop.js: /'
+          NODE_PATH=$(npm root -g) node probe/academyfab.js || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tvx-out, path: tvx-out }
