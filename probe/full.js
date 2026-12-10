@@ -151,13 +151,17 @@ const ringed = (f) => f && !f.none && f.on && (f.verse || /rainbow4|border-image
     if (!f.verse) f = await H.key(p, 'ArrowLeft', 1, false);
     f = await H.key(p, 'ArrowDown', 1, false);
   }
-  if (!f || !/Voice command/.test(f.text)) f = null;
+  if (!f || !/Voice command/.test(f.text)) {
+    // a wide screen: the reading's column ends far from it; down to the end of the chapter, where it is next
+    await go('/bible/?app=1#/KJV/JHN/1');
+    f = await seekKey(p, 'ArrowDown', (x) => /Voice command/.test(x.text), 70);
+  }
   console.log('DBG mic', JSON.stringify(f));
   ok(ringed(f), tag + ' Say it: the microphone is reached with the arrows');
   if (f) {
     await p.keyboard.press('Enter'); await p.waitForTimeout(600);
     ok((await p.evaluate(() => document.activeElement.id)) === 'hvSayI', tag + ' Say it: Enter opens the box with the keyboard on the words');
-    f = await H.key(p, 'ArrowDown', 1, false);
+    f = await H.key(p, 'ArrowDown', 1, false); console.log('DBG say down', JSON.stringify(f));
     ok(ringed(f) && f.text === 'Go', tag + ' Say it: Down reaches Go');
     await H.shot(p, 'full-' + tag + '-sayit');
     ok(await back() && /Voice command/.test(await ae()), tag + ' Say it: Back closes it, focus back on the microphone');
