@@ -88,7 +88,7 @@ const fabClear = (atEnd) => {
     col,
     bad: [...new Set(bad)],
     sideways: document.documentElement.scrollWidth - innerWidth,
-    inApp: document.documentElement.classList.contains('in-app'),
+    inApp: /(^|\s)(in-app|htk-in-app|app-framed)(\s|$)/.test(document.documentElement.className),
   };
 };
 
@@ -110,7 +110,7 @@ const journeyBoxes = () => {
     nav = R(document.querySelector('.jm-nav'));
   const out = [];
   const meas = {};
-  const web = !document.documentElement.classList.contains('in-app');
+  const web = !/(^|\s)(in-app|htk-in-app|app-framed)(\s|$)/.test(document.documentElement.className);
   const W = innerWidth,
     H = innerHeight;
   // what of an element is really on screen: clipped by every scrolling / clipping ancestor
@@ -143,9 +143,13 @@ const journeyBoxes = () => {
     return o;
   };
   if (web) {
-    const rz = seen(document.querySelector('.jm-rz'));
-    meas.resizeCorner = { box: box(rz), micHit: !!hits(mic, rz), bibleHit: !!hits(fab, rz) };
-    if (hits(mic, rz) || hits(fab, rz)) out.push('a button is over the resize corner');
+    meas.resize = {};
+    for (const e of document.querySelectorAll('.jm-rz,.htg-fh')) {
+      const k = (e.className.match(/htg-fh-[a-z]+|jm-rz/) || ['?'])[0];
+      const rz = R(e);
+      meas.resize[k] = { box: box(rz), micHit: !!hits(mic, rz), bibleHit: !!hits(fab, rz) };
+      if (hits(mic, rz) || hits(fab, rz)) out.push('a button is over the panel resize handle ' + k + ' [' + box(rz) + ']');
+    }
     panelHits().forEach((x) => out.push(x));
     if (mic && fab) {
       if (W - mic.right > 40) out.push('mic is not at the right edge (' + Math.round(W - mic.right) + 'px in)');
@@ -198,7 +202,7 @@ const journeyBoxes = () => {
     railLabels: [...document.querySelectorAll('.jm-rail button')].map((b) => (b.getAttribute('aria-label') || b.textContent).trim().slice(0, 12)),
     meas,
     sideways: document.documentElement.scrollWidth - innerWidth,
-    inApp: document.documentElement.classList.contains('in-app'),
+    inApp: /(^|\s)(in-app|htk-in-app|app-framed)(\s|$)/.test(document.documentElement.className),
   };
 };
 
