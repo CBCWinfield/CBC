@@ -1,4 +1,4 @@
-// Live check after heartturn-site 4eac7cc1a (sw v3-228, welcome.css?v=8); before that a9d128e64 (floating Bible button shows the book alone when translated; sw v3-227,
+// Live check after heartturn-site abd35d079 (sw v3-230, welcome.css?v=9, booknames wrap <=420px); 4eac7cc1a; before that a9d128e64 (floating Bible button shows the book alone when translated; sw v3-227,
 // bible-pop.css?v=8):
 // /kids/welcome/ and / at 390 (and 320) in Hebrew (iw) and Tagalog (tl), with the real Google Translate. Prints "R " lines.
 const { chromium } = require('playwright');
@@ -14,7 +14,7 @@ async function fresh() {
     const got = {};
     const get = async (u) => (await fetch(u + (u.includes('?') ? '&' : '?') + 'n=' + Date.now())).text();
     try {
-      got.sw = (await get(B + '/bible/sw.js')).includes("'v3-228'");
+      got.sw = (await get(B + '/bible/sw.js')).includes("'v3-230'");
     } catch (e) {
       got.sw = 'error ' + e.message;
     }
@@ -22,14 +22,15 @@ async function fresh() {
       const html = await get(B + '/kids/welcome/');
       const js = (html.match(/bible-pop\.js\?v=\d+/) || [''])[0];
       got.welcomeJs = js;
-      got.welcomeCssV8 = html.includes('welcome.css?v=8');
+      got.welcomeCssV8 = html.includes('welcome.css?v=9');
+      got.booknames = (await get(B + '/assets/booknames.js')).includes('max-width:420px') && (await get(B + '/kids/booknames.js')).includes('max-width:420px');
       const t = js ? await get(B + '/kids/' + js) : '';
       got.popCssV8 = t.includes('bible-pop.css?v=8');
     } catch (e) {
       got.popCssV8 = 'error ' + e.message;
     }
     R('live files try ' + i + ': ' + JSON.stringify(got));
-    if (got.sw === true && got.popCssV8 === true && got.welcomeCssV8) return true;
+    if (got.sw === true && got.popCssV8 === true && got.welcomeCssV8 && got.booknames) return true;
     if (i < 7) await new Promise((r) => setTimeout(r, 180000));
   }
   return false;
@@ -56,7 +57,23 @@ async function fresh() {
         p.on('pageerror', (e) => errs.push(String(e.message).slice(0, 200)));
         try {
           await p.goto(B + path + '?n=' + Date.now(), { waitUntil: 'load', timeout: 60000 });
-          await p.waitForTimeout(12000);
+          await p.waitForTimeout(8000);
+          // scroll to the end in steps so Google translates the lower sections, then back to the top
+          const ends = await p.evaluate(async () => {
+            const H = () => document.documentElement.scrollHeight;
+            for (let y = 0; y < H(); y += Math.round(innerHeight * 0.7)) {
+              scrollTo(0, y);
+              await new Promise((r) => setTimeout(r, 350));
+            }
+            scrollTo(0, H());
+            await new Promise((r) => setTimeout(r, 2500));
+            const b = document.querySelector('.beliefs b, .hn-bl b');
+            const t = b ? b.textContent.trim().slice(0, 60) : '';
+            scrollTo(0, 0);
+            return t;
+          });
+          await p.waitForTimeout(3000);
+          R(`${tag}: after scrolling to the end, first belief reads ${JSON.stringify(ends)}`);
           const m = await p.evaluate(() => {
             const h = document.documentElement;
             const W = h.clientWidth;
