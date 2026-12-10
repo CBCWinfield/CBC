@@ -40,14 +40,14 @@ const ringed = (f) => f && !f.none && f.on && (f.verse || /rainbow4|border-image
   // tours
   await go('/interactive-bible/?app=1');
   f = await keysTo(p, ['ArrowDown']); f = W < 1500 ? (await seekKey(p, 'ArrowLeft', (x) => x.id === 'jmPerson', 6), await seekKey(p, 'ArrowDown', (x) => /Tour it today/.test(x.text), 2)) : await seekKey(p, 'ArrowRight', (x) => /Tour it today/.test(x.text), 6);
-  ok(ringed(f), tag + ' IB: Tours button reached');
+  ok(ringed(f), tag + ' IB: Tours button reached (' + (f && f.text) + ' / ' + (f && f.cls) + ')');
   await p.keyboard.press('Enter'); await p.waitForTimeout(700); f = await H.info(p);
   ok(ringed(f) && f.r[3] > 60, tag + ' IB: the tours list opens with the focus on the first tour (' + f.text + ')');
   await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(800); f = await H.info(p);
   ok(ringed(f) && /Close/.test(f.text) && f.r[1] < 80 && f.r[0] + f.r[2] <= W, tag + ' IB: a tour opens full screen, Close at the top right ' + JSON.stringify(f.r));
   f = await H.key(p, 'ArrowDown', 1, false);
   ok(f.tag === 'IFRAME' && /border-image4/.test(f.ring), tag + ' IB: Down goes into the film, which wears the ring');
-  const src = await p.evaluate(() => document.querySelector('#jmLive iframe').src);
+  const src = await p.evaluate(() => (document.querySelector('#jmLive iframe')||{}).src||'');
   ok(/autoplay=1/.test(src), tag + ' IB: the tour plays as it opens on a TV');
   const fab = await p.evaluate(() => { const b = document.querySelector('.hb-fab'); return !b || getComputedStyle(b).display === 'none'; });
   ok(fab, tag + ' IB: the floating Bible button stays off the tour');
