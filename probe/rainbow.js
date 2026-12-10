@@ -83,8 +83,14 @@ const desc = (p) =>
     });
     await p.waitForSelector('.bx-cgrid button', { timeout: 10000 }).catch(() => {});
     await p.waitForTimeout(500);
+    // start from the sheet's Close button (on a phone the page's own controls come before the sheet in Tab order)
+    await p.keyboard.press('Shift');
+    await p.evaluate(() => {
+      const x = document.querySelector('#bxSheet .bx-x');
+      if (x) x.focus();
+    });
     let ch = null;
-    for (let i = 0; i < 40; i++) {
+    for (let i = 0; i < 80; i++) {
       await p.keyboard.press('Tab');
       await p.waitForTimeout(80);
       const inGrid = await p.evaluate(() => !!document.activeElement.closest('.bx-cgrid'));
