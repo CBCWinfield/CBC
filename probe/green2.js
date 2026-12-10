@@ -17,7 +17,7 @@ const A = 'https://heartturn-accounts.onrender.com';
   }
   const b = await chromium.launch();
   const p = await b.newPage({ viewport: { width: 1300, height: 900 } });
-  await p.goto('https://www.heartturnglobal.org/heartturnacademy/', { waitUntil: 'networkidle' });
+  await p.goto('https://www.heartturnglobal.org/heartturnacademy/languages/', { waitUntil: 'networkidle' });
   for (const name of ['My Studies', 'Course Catalog']) {
     const l = p.getByRole('link', { name }).first();
     const vis = (await l.count()) ? await l.isVisible() : 'none';
