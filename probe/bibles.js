@@ -76,7 +76,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   R('KIDS FILMS UPLOAD ROUTE status (401 = live)', fu.status);
 
   // 2. the static site: the new Bible app
-  for (let i = 0; i < 8; i++) {
+  for (let i = 0; i < 12; i++) {
     const sw = await (await fetch(B + '/bible/sw.js?n=' + Date.now())).text();
     const v = (sw.match(/v3-\d+/) || [''])[0];
     const idx = await (await fetch(B + '/bible/?n=' + Date.now())).text();
@@ -84,7 +84,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     const app = src ? await (await fetch(B + src)).text() : '';
     const has = /licensed\?all=1&brief=1/.test(app);
     R('SITE try', i, 'sw', v, 'app', src, 'catalogue code', has);
-    if (v === 'v3-235' && has) break;
+    if (v === 'v3-236' && has) break;
     await wait(60e3);
   }
 
@@ -161,6 +161,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
       err: window.HTG_PLAYER && window.HTG_PLAYER.error ? window.HTG_PLAYER.error.code : 0,
       spoke: window.__spoke,
       bar: (document.querySelector('#bxPlay') || {}).textContent || '',
+      ver: document.querySelector('#bxVer').textContent,
+      sheet: document.querySelector('#bxSheet') && !document.querySelector('#bxSheet').hidden ? document.querySelector('#bxSheetH').textContent : '',
     }));
     R('390px AUDIO BIBLE LISTEN', pick.id, 'bar', bar, JSON.stringify(l).slice(0, 300));
     await p.screenshot({ path: 'shots/listen-390.png' });
