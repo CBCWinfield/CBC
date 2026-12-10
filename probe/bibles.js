@@ -23,7 +23,7 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   for (let i = 0; i < 30; i++) {
     const r = await j('/bible/licensed?all=1&langs=1').catch((e) => ({ s: 0, b: { error: e.message } }));
     R('try', i, 'status', r.s, r.b && (r.b.error || ''));
-    if (r.s === 200 && r.b && r.b.count) {
+    if (r.s === 200 && r.b && r.b.count && r.b.keyBibles) {
       cat = r.b;
       break;
     }
@@ -35,7 +35,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     'languages=' + cat.languageCount,
     'audioBibles=' + cat.audioCount,
     'audioLanguages=' + cat.audioLanguageCount,
-    'at=' + cat.at
+    'at=' + cat.at,
+    'keyBibles=' + cat.keyBibles,
+    'keyAudioBibles=' + cat.keyAudioBibles
   );
   const full = await j('/bible/licensed?all=1');
   R('FULL status', full.s, 'versions', full.b && full.b.versions && full.b.versions.length, 'bytes', JSON.stringify(full.b || {}).length);
@@ -133,6 +135,35 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
     }));
     R(w + 'px LISTEN', JSON.stringify(l), 'errors', errs.length, errs.slice(0, 3).join(' | '));
     await p.screenshot({ path: 'shots/bible-' + w + '.png' });
+    await c.close();
+  }
+  // a version with a publisher's recording: Listen plays it (never a computer voice)
+  if (pick) {
+    const c = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: 'block' });
+    await c.addInitScript((id) => {
+      localStorage.setItem('htg.setupSeen', '1');
+      localStorage.setItem('htg.bible.state', JSON.stringify({ tr: id, b: 'JHN', c: 3, view: 'bible' }));
+    }, pick.id);
+    const p = await c.newPage();
+    await p.addInitScript(() => {
+      window.__spoke = 0;
+      if (window.speechSynthesis) speechSynthesis.speak = () => window.__spoke++;
+    });
+    await p.goto(B + '/bible/#bible', { waitUntil: 'domcontentloaded' });
+    await p.waitForFunction(() => document.querySelectorAll('#bxRead [data-v]').length > 5, null, { timeout: 60000 }).catch(() => {});
+    const bar = await p.evaluate(() => document.querySelector('#bxVer').textContent);
+    await p.click('[data-listen]').catch((e) => R('listen click', e.message));
+    await p.waitForFunction(() => window.HTG_PLAYER && window.HTG_PLAYER.src, null, { timeout: 30000 }).catch(() => {});
+    await p.waitForTimeout(4000);
+    const l = await p.evaluate(() => ({
+      src: window.HTG_PLAYER && window.HTG_PLAYER.src ? new URL(window.HTG_PLAYER.src).host : '',
+      t: window.HTG_PLAYER ? window.HTG_PLAYER.currentTime : -1,
+      err: window.HTG_PLAYER && window.HTG_PLAYER.error ? window.HTG_PLAYER.error.code : 0,
+      spoke: window.__spoke,
+      bar: (document.querySelector('#bxPlay') || {}).textContent || '',
+    }));
+    R('390px AUDIO BIBLE LISTEN', pick.id, 'bar', bar, JSON.stringify(l).slice(0, 300));
+    await p.screenshot({ path: 'shots/listen-390.png' });
     await c.close();
   }
   await browser.close();
