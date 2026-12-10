@@ -13,7 +13,7 @@ async function setup(w, h) {
   const p = await c.newPage();
   const errs = [];
   p.on('pageerror', (e) => errs.push(e.message));
-  return { site, browser, c, p, errs, close: async () => { await browser.close(); site.close(); } };
+  return { site, browser, c, p, errs, close: async () => { await browser.close(); } };
 }
 async function info(p) {
   return p.evaluate(() => {

@@ -10,5 +10,12 @@ jobs:
           npm i -g playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
           mkdir -p tvx-out
           curl -s "https://www.heartturnglobal.org/bible/sw.js?n=$RANDOM" | grep -o "v3-[0-9]*" | head -1 | sed 's/^/R sw /'
+          if [ -f probe/MODE ] && grep -q dbg probe/MODE; then
+            NODE_PATH=$(npm root -g) node probe/dbg.js 1920 1080 || true
+            NODE_PATH=$(npm root -g) node probe/dbg.js 1280 720 || true
+          fi
           NODE_PATH=$(npm root -g) node probe/full.js 1920 1080 || true
           NODE_PATH=$(npm root -g) node probe/full.js 1280 720 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: tvx-out, path: tvx-out }
