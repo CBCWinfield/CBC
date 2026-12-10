@@ -10,11 +10,12 @@ jobs:
           B=https://www.heartturnglobal.org
           for i in 1 2 3 4 5 6; do
             v=$(curl -s "$B/bible/?n=$RANDOM" | grep -o "voice.js?v=[a-f0-9]*" | head -1)
-            s=$(curl -s "$B/assets/voice.js?v=c75b7635" | grep -c "hv-say" || true)
-            a=$(curl -s "$B/assets/voice.js?v=c75b7635" | grep -c "N.audio.element === 'function') return;" || true)
+            s=$(curl -s "$B/assets/voice.js?v=6f92098f" | grep -c "hv-say" || true)
+            a=$(curl -s "$B/assets/voice.js?v=6f92098f" | grep -c "N.audio.element === 'function') return;" || true)
             t=$(curl -s "$B/assets/tv.css?v=4c1346ac" | grep -c "html.tv .hv-card" || true)
-            echo "R try $i $(date -u +%H:%M:%S)Z bible-page=$v voice.js-has-say=$s no-web-sound-in-app=$a tv.css-hides-card=$t"
-            if [ "$v" = "voice.js?v=c75b7635" ] && [ "$s" != "0" ] && [ "$a" != "0" ] && [ "$t" = "0" ]; then echo "R STEP1 PASS"; break; fi
+            u=$(curl -s "$B/assets/verse-audio.js?v=6022d58a" | grep -c "window.HTGNative || /HTGApp" || true)
+            echo "R try $i $(date -u +%H:%M:%S)Z bible-page=$v voice.js-has-say=$s no-web-sound-in-app=$a tv.css-hides-card=$t verse-audio-skips-app=$u"
+            if [ "$v" = "voice.js?v=6f92098f" ] && [ "$s" != "0" ] && [ "$a" != "0" ] && [ "$t" = "0" ] && [ "$u" != "0" ]; then echo "R STEP1 PASS"; break; fi
             [ $i -lt 6 ] && sleep 120
           done
       - run: |

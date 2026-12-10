@@ -1,4 +1,4 @@
-// Live check: voice commands (heartturn-site 634f85884). Prints "R " lines.
+// Live check: voice commands (heartturn-site ffadb0153). Prints "R " lines.
 // 1. desktop Chrome: the microphone button, "play Revelation 5" (a stand-in recognizer: no microphone on a runner)
 // 2. the iPhone app (a stand-in HTGNative with the app's player): the button plays no web audio, the app is asked
 // 3. a TV (HTGTV/ user agent): the microphone opens Say it; "play Revelation 5" typed and Enter opens Revelation 5
@@ -106,15 +106,17 @@ const fakeSR = (words) => {
       Object.defineProperty(window, 'webkitSpeechRecognition', { value: SR, configurable: true, writable: true });
     });
     const p = await c.newPage();
-    await p.goto(B + '/interactive-bible/?app=1');
-    await p.waitForSelector('.hv-btn', { timeout: 20000 });
-    await p.waitForTimeout(1500);
-    await p.evaluate(() => (window.__plays = 0));
-    await p.tap('.hv-btn').catch(() => p.click('.hv-btn'));
-    await p.waitForTimeout(800);
-    const r = await p.evaluate(() => ({ plays: window.__plays, speech: window.__speech.join() }));
-    ok(r.plays === 0, 'iPhone app: the microphone plays no web audio (' + r.plays + ' plays)');
-    ok(r.speech === 'start', 'iPhone app: the app’s recognizer is started (' + r.speech + ')');
+    for (const u of ['/interactive-bible/?app=1', '/bible/?app=1#/KJV/JHN/1', '/?app=1']) {
+      await p.goto(B + u);
+      await p.waitForSelector('.hv-btn', { timeout: 20000 });
+      await p.waitForTimeout(1500);
+      await p.evaluate(() => ((window.__plays = 0), (window.__speech = [])));
+      await p.tap('.hv-btn').catch(() => p.click('.hv-btn'));
+      await p.waitForTimeout(800);
+      const r = await p.evaluate(() => ({ plays: window.__plays, speech: window.__speech.join() }));
+      ok(r.plays === 0, 'iPhone app ' + u + ': the microphone (the first tap) plays no web audio (' + r.plays + ' plays)');
+      ok(r.speech === 'start', 'iPhone app ' + u + ': the app’s recognizer is started (' + r.speech + ')');
+    }
     await c.close();
   }
   // 3. a TV
