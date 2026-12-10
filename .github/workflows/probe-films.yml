@@ -1,0 +1,13 @@
+name: probe-films
+on: { push: { branches: [probe-bibles] } }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          F=https://pub-44f5f60797514485b227d3c7125fd029.r2.dev/kids-films
+          echo "R index: $(curl -s "$F/index.json?n=$RANDOM" | head -c 900)"
+          for f in noah-builds-the-ark the-flood the-rainbow-promise; do
+            echo "R $f.mp4 $(curl -sI "$F/$f.mp4" | grep -iE '^(HTTP|content-length|content-type)' | tr -d '\r' | tr '\n' ' ')"
+            echo "R $f.jpg $(curl -sI "$F/$f.jpg" | grep -iE '^HTTP' | tr -d '\r')"
+          done
