@@ -5,8 +5,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: |
-          for h in https://heartturnkids.org https://www.heartturnkids.org https://www.heartturnglobal.org/kids; do
-            for i in $(seq 1 20); do
+          set +e
+          for h in https://www.heartturnkids.org https://heartturnkids.org https://www.heartturnglobal.org/kids; do
+            for i in $(seq 1 12); do
               S=$(curl -sL -o /dev/null -w '%{http_code} %{url_effective}' "$h/scenes/painted.js?x=$RANDOM")
               I=$(curl -sL "$h/?x=$RANDOM" | grep -c 'scenes/painted.js')
               T=$(curl -sL "$h/story.js?x=$RANDOM" | grep -c 'HTG_PAINTED')
