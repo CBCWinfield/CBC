@@ -11,7 +11,7 @@ jobs:
           for i in 1 2 3 4; do
             v=$(curl -s "$B/bible/sw.js?n=$RANDOM" | grep -o "v3-[0-9]*" | head -1)
             s=$(curl -s "$B/sw-site.js?n=$RANDOM" | grep -o "V = 's[0-9]*'" | head -1)
-            r=$(curl -s "$B/assets/site.css?v=40" | grep -c "the rainbow ring (10 Dec 2026)")
+            r=$(curl -s "$B/assets/site.css?v=40" | grep -c "the rainbow ring (10 Dec 2026)" || true)
             echo "R try $i $(date -u +%H:%M:%S)Z bible/sw.js=$v sw-site.js=$s site.css-v40-has-ring=$r"
             if [ "$v" = "v3-234" ] && [ "$r" != "0" ]; then echo "R STEP1 PASS"; break; fi
             [ $i -lt 4 ] && sleep 150
