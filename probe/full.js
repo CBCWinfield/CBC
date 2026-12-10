@@ -39,11 +39,15 @@ const ringed = (f) => f && !f.none && f.on && (f.verse || /rainbow4|border-image
   await H.shot(p, 'full-' + tag + '-ib-finds');
   // tours
   await go('/interactive-bible/?app=1');
-  f = await keysTo(p, ['ArrowDown']); f = W < 1500 ? (await seekKey(p, 'ArrowLeft', (x) => x.id === 'jmPerson', 6), await seekKey(p, 'ArrowDown', (x) => /Tour it today/.test(x.text), 2)) : await seekKey(p, 'ArrowRight', (x) => /Tour it today/.test(x.text), 6);
+  // the map's tools wrap onto a second row under Following on the live site: left to Following, down, then along
+  f = await keysTo(p, ['ArrowDown']); console.log('DBG tour start', JSON.stringify(f));
+  f = await seekKey(p, 'ArrowLeft', (x) => x.id === 'jmPerson', 8); console.log('DBG tour person', JSON.stringify(f));
+  f = await H.key(p, 'ArrowDown', 1, false); console.log('DBG tour down', JSON.stringify(f));
+  if (!/Tour it today/.test(f.text)) f = await seekKey(p, 'ArrowRight', (x) => /Tour it today/.test(x.text), 3);
   ok(ringed(f), tag + ' IB: Tours button reached (' + (f && f.text) + ' / ' + (f && f.cls) + ')');
-  await p.keyboard.press('Enter'); await p.waitForTimeout(700); f = await H.info(p);
+  await p.keyboard.press('Enter'); await p.waitForTimeout(1500); f = await H.info(p); console.log('DBG tours list', JSON.stringify(f));
   ok(ringed(f) && f.r[3] > 60, tag + ' IB: the tours list opens with the focus on the first tour (' + f.text + ')');
-  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(800); f = await H.info(p);
+  await p.keyboard.press('ArrowDown'); await p.keyboard.press('Enter'); await p.waitForTimeout(1500); f = await H.info(p); console.log('DBG tour open', JSON.stringify(f));
   ok(ringed(f) && /Close/.test(f.text) && f.r[1] < 80 && f.r[0] + f.r[2] <= W, tag + ' IB: a tour opens full screen, Close at the top right ' + JSON.stringify(f.r));
   f = await H.key(p, 'ArrowDown', 1, false);
   ok(f.tag === 'IFRAME' && /border-image4/.test(f.ring), tag + ' IB: Down goes into the film, which wears the ring');
@@ -70,7 +74,8 @@ const ringed = (f) => f && !f.none && f.on && (f.verse || /rainbow4|border-image
   ok((await p.evaluate(() => document.getElementById('jmPerson').value)) === before && f.id !== 'jmPerson', tag + ' IB: left/right leave the picker without changing who is followed');
   await go('/interactive-bible/?app=1'); await keysTo(p, ['ArrowDown']);
   // compare: tick with Enter
-  f = await seekKey(p, 'ArrowLeft', (x) => /Compare people/.test(x.text), 4) || await seekKey(p, 'ArrowRight', (x) => /Compare people/.test(x.text), 4);
+  f = await seekKey(p, 'ArrowRight', (x) => /Compare people/.test(x.text), 6) || await seekKey(p, 'ArrowLeft', (x) => /Compare people/.test(x.text), 10);
+  console.log('DBG compare', JSON.stringify(f));
   await p.keyboard.press('Enter'); await p.waitForTimeout(700);
   f = await H.info(p);
   ok(/label-rainbow4/.test(f.ring), tag + ' IB: Compare opens, the tick box’s label wears the ring');
@@ -111,11 +116,22 @@ const ringed = (f) => f && !f.none && f.on && (f.verse || /rainbow4|border-image
   console.log('DBG ver', JSON.stringify(f));
   ok(ringed(f), tag + ' Bible: the version button is reached along the toolbar');
   await p.keyboard.press('Enter'); await p.waitForTimeout(1200);
-  f = await seekKey(p, 'ArrowDown', (x) => /Reina|Biblia|Américas/.test(x.text), 60);
-  ok(ringed(f), tag + ' Bible: the version list reaches the API.Bible catalogue (RVR1909)');
+  // a few hundred versions: Go to a language, then Spanish, then its versions
+  f = await seekKey(p, 'ArrowDown', (x) => /Go to a language/.test(x.text), 4);
+  ok(ringed(f), tag + ' Bible: the version list’s Go to a language is reached (' + (f && f.text) + ')');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(400);
+  f = await H.key(p, 'ArrowDown', 1, false);
+  const isSpa = (x) => /^(Spanish|Español)/.test(x.text);
+  if (!isSpa(f)) f = (await seekKey(p, 'ArrowLeft', isSpa, 3)) || (await seekKey(p, 'ArrowRight', isSpa, 24));
+  ok(ringed(f), tag + ' Bible: the arrows reach Spanish among the languages (' + (f && f.text) + ')');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(800);
+  f = await H.info(p);
+  if (!/Reina|Biblia|Américas/.test(f.text)) f = await seekKey(p, 'ArrowDown', (x) => /Reina|Biblia|Américas/.test(x.text), 12);
+  ok(ringed(f), tag + ' Bible: Spanish shows its versions, the focus on one (' + (f && f.text) + ')');
   await H.shot(p, 'full-' + tag + '-bible-versions');
-  await p.keyboard.press('Enter'); await p.waitForTimeout(1500);
-  ok(/[?&]v=|ab-|translation/.test(p.url()), tag + ' Bible: Enter reads it; the focus is back on the version button');
+  await p.keyboard.press('Enter'); await p.waitForTimeout(1800);
+  const vh = p.url().split('#/')[1] || '';
+  ok(!/^KJV\//.test(vh) && /bx-v|version/i.test((await p.evaluate(() => document.activeElement.className + ' ' + (document.activeElement.getAttribute('aria-label') || ''))) || ''), tag + ' Bible: Enter reads it; the focus is back on the version button (' + vh + ' / ' + (await ae()) + ')');
   f = await seekKey(p, 'ArrowUp', (x) => /htg-tab|lang/.test(x.cls), 4);
   f = await seekKey(p, 'ArrowRight', (x) => /Language/.test(x.text), 8);
   ok(ringed(f), tag + ' Bible: the language button is reached along the tabs');
@@ -126,8 +142,17 @@ const ringed = (f) => f && !f.none && f.on && (f.verse || /rainbow4|border-image
   await H.shot(p, 'full-' + tag + '-bible-lang');
   ok(await back() && /Language/.test(await ae()), tag + ' Bible: Back closes the list, focus back on the button');
   // 3 Say it
-  f = await seekKey(p, 'ArrowDown', (x) => /Voice command/.test(x.text), 40);
-  if (!f) { await p.keyboard.press('ArrowUp'); f = await seekKey(p, 'ArrowRight', (x) => /Voice command/.test(x.text), 10); }
+  // the microphone floats at the bottom right, beside the reading: right from the line beside it
+  await go('/bible/?app=1#/KJV/JHN/1');
+  f = await seekKey(p, 'ArrowDown', (x) => x.verse, 10);
+  for (let i = 0; i < 30 && f && !/Voice command/.test(f.text); i++) {
+    f = await H.key(p, 'ArrowRight', 1, false);
+    if (/Voice command/.test(f.text)) break;
+    if (!f.verse) f = await H.key(p, 'ArrowLeft', 1, false);
+    f = await H.key(p, 'ArrowDown', 1, false);
+  }
+  if (!f || !/Voice command/.test(f.text)) f = null;
+  console.log('DBG mic', JSON.stringify(f));
   ok(ringed(f), tag + ' Say it: the microphone is reached with the arrows');
   if (f) {
     await p.keyboard.press('Enter'); await p.waitForTimeout(600);

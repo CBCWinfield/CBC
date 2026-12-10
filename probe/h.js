@@ -5,7 +5,7 @@ const { chromium } = require('playwright');
 const TV_UA = 'Mozilla/5.0 (Linux; Android 14; Google TV Streamer; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0 Safari/537.36 HTGApp/1.0.8 HTGTV/1';
 const OUT = process.cwd() + '/tvx-out/';
 async function setup(w, h) {
-  const site = { htg: 'https://www.heartturnglobal.org' };
+  const site = { htg: process.env.HTG || 'https://www.heartturnglobal.org' };
   const browser = await chromium.launch();
   const c = await browser.newContext({ viewport: { width: w, height: h }, serviceWorkers: 'block', userAgent: TV_UA });
   await c.route(/fonts\.googleapis|fonts\.gstatic|translate\.google|youtube|vimeo|googletagmanager|stripe\.com/, (r) => r.abort());
