@@ -73,8 +73,12 @@ let bad = 0;
   for (const [stop, name] of [[gad + 1, 'sea-gadarenes'], [jer + 1, 'land-jerusalem']]) {
     await page.goto(SITE + '/interactive-bible/#jesus-' + stop, { waitUntil: 'load' });
     await page.waitForTimeout(4500);
-    await page.screenshot({ path: 'probe/shots/jesus-' + name + '.png' });
+    const buf = await page.screenshot({ path: 'probe/shots/jesus-' + name + '.png' });
     R('screenshot probe/shots/jesus-' + name + '.png');
+    console.log('B64BEGIN ' + name);
+    const bs = buf.toString('base64');
+    for (let o = 0; o < bs.length; o += 4000) console.log('B64 ' + bs.slice(o, o + 4000));
+    console.log('B64END ' + name);
   }
   okc(errs.length === 0, 'no script errors on the Interactive Bible (' + errs.slice(0, 3).join(' | ') + ')');
 
