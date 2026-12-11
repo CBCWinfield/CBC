@@ -14,3 +14,11 @@ jobs:
         with:
           name: journeypaths-shots
           path: probe/shots
+      - name: commit shots back
+        if: always()
+        run: |
+          git config user.name "probe"
+          git config user.email "probe@users.noreply.github.com"
+          git add -f probe/shots || true
+          git commit -m "probe: journey path screenshots [skip ci]" || true
+          git push origin HEAD:probe-live-journeypaths-shots --force || true
